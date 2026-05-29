@@ -4,6 +4,8 @@ import { useSession } from "@/store/useSession";
 import Layout from "@/components/Layout";
 import { Loading } from "@/components/States";
 import Today from "@/screens/Today";
+import Building from "@/screens/Building";
+import RoomContext from "@/screens/RoomContext";
 
 // Screens built in later milestones.
 function Stub({ name }: { name: string }) {
@@ -37,8 +39,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Today />} />
-        <Route path="/building/:buildingId" element={<Stub name="Building" />} />
-        <Route path="/room/:roomId" element={<Stub name="Room context" />} />
+        <Route path="/building/:buildingId" element={<Building />} />
+        <Route path="/room/:roomId" element={<RoomContext />} />
         <Route path="/room/:roomId/inspect" element={<Stub name="Inspection" />} />
         <Route path="/room/:roomId/outcome" element={<Stub name="Outcome" />} />
         <Route path="/end-of-shift" element={<Stub name="End of shift" />} />

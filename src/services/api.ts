@@ -168,6 +168,7 @@ export async function getBuildingDetail(
 
 export interface RoomDetail {
   room: Room;
+  buildingId: string;
   resident: Resident | null;
   template: InspectionTemplate;
   prior: PriorInspection | null;
@@ -191,7 +192,7 @@ export async function getRoomDetail(
   const prior =
     store.priorInspections.find((p) => p.roomId === roomId) ?? null;
 
-  return delay({ room, resident, template, prior });
+  return delay({ room, buildingId: bId, resident, template, prior });
 }
 
 /** Next not-yet-handled room in walking order across the building. */
