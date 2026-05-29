@@ -55,7 +55,7 @@ export default function ResidentMode() {
           </h1>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <main className="flex-1 overflow-y-auto p-4">
           <p className="text-sm text-slate-600">
             {resident ? `${resident.name}, ` : ""}your advisor has recorded an
             issue. You can add a comment in your own words. Only this issue is
@@ -100,7 +100,7 @@ export default function ResidentMode() {
               className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-base"
             />
           </label>
-        </div>
+        </main>
 
         <div className="space-y-2 border-t border-slate-200 p-4">
           <button

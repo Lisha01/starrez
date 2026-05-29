@@ -96,7 +96,7 @@ export default function Building() {
                           <RoomStatusBadge status={room.status} />
                         </div>
                       </div>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
                     </button>
 
                     <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-3 py-1.5">
@@ -115,7 +115,7 @@ export default function Building() {
                         </>
                       ) : (
                         <>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-slate-500">
                             {room.status === "complete"
                               ? "Inspection submitted"
                               : "Tap to inspect"}

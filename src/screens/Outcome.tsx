@@ -10,10 +10,10 @@ import { RoomStatusBadge } from "@/components/badges";
 import { CheckIcon, AlertIcon } from "@/components/icons";
 
 const OUTCOME_TONE: Record<OutcomeType, string> = {
-  Pass: "bg-green-100 text-ok",
-  "Pass with chargeable damage": "bg-amber-100 text-warn",
-  "Maintenance required": "bg-amber-100 text-warn",
-  "Cleanliness fail": "bg-red-100 text-issue",
+  Pass: "bg-green-100 text-green-800",
+  "Pass with chargeable damage": "bg-amber-100 text-amber-800",
+  "Maintenance required": "bg-amber-100 text-amber-800",
+  "Cleanliness fail": "bg-red-100 text-red-800",
 };
 
 const TYPE_LABEL = { damage: "Damage", maintenance: "Maintenance", cleanliness: "Cleanliness" };
@@ -80,7 +80,7 @@ export default function Outcome() {
       <div className="space-y-4 p-4">
         {/* computed outcome */}
         <div className={`rounded-xl p-4 ${OUTCOME_TONE[outcome]}`}>
-          <p className="text-xs font-semibold tracking-wide uppercase opacity-80">
+          <p className="text-xs font-semibold tracking-wide uppercase">
             Computed outcome
           </p>
           <p className="mt-0.5 text-xl font-bold">{outcome}</p>
@@ -238,13 +238,13 @@ export default function Outcome() {
                 ? "Choose acknowledgement to confirm"
                 : "Confirm & save report"}
         </button>
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-slate-500">
           Nothing is saved and no charge or work order is created until you
           confirm.
         </p>
 
         <div className="flex items-center justify-center gap-2 pt-1">
-          <span className="text-xs text-slate-400">Saving as</span>
+          <span className="text-xs text-slate-500">Saving as</span>
           <RoomStatusBadge status="complete" />
         </div>
       </div>

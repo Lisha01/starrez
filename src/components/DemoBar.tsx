@@ -67,7 +67,7 @@ export default function DemoBar() {
           </button>
         </div>
       </div>
-      <p className="mt-1 text-center text-[10px] text-slate-400">
+      <p className="mt-1 text-center text-[10px] text-slate-500">
         Demo controls — role switch, simulated connection, reset seed data
       </p>
     </div>

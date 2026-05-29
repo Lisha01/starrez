@@ -63,7 +63,7 @@ export default function Today() {
                     <ProgressBar complete={complete} total={total} />
                   </div>
                 </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
               </button>
             </li>
           ))}

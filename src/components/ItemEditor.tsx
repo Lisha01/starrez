@@ -133,6 +133,7 @@ export default function ItemEditor({
 
       <Field label="Additional detail (optional)">
         <textarea
+          aria-label={`Additional detail for ${template.label}`}
           value={item.detail}
           onChange={(e) => onPatch({ detail: e.target.value })}
           rows={2}

@@ -143,7 +143,7 @@ function LastInspection({
           <span className="font-semibold text-slate-900">{prior.outcome}</span>
         </span>
         <ChevronDown
-          className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
