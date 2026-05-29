@@ -3,9 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useInspection } from "@/store/useInspection";
 import { computeOutcome, buildSummary } from "@/lib/outcome";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import type { Outcome as OutcomeType } from "@/types";
-import ScreenHeading from "@/components/ScreenHeading";
 import { RoomStatusBadge } from "@/components/badges";
 import { CheckIcon, AlertIcon } from "@/components/icons";
 
@@ -34,6 +34,11 @@ export default function Outcome() {
 
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  usePageChrome(room ? `Room ${room.number} outcome` : "Outcome", {
+    subtitle: "Review, then confirm to save",
+    back: `/room/${roomId}/inspect`,
+  });
 
   if (!draft || !template || !room || draft.roomId !== roomId) {
     navigate(`/room/${roomId}`, { replace: true });
@@ -71,12 +76,6 @@ export default function Outcome() {
 
   return (
     <div>
-      <ScreenHeading
-        title={`Room ${room.number} outcome`}
-        subtitle="Review, then confirm to save"
-        back={`/room/${roomId}/inspect`}
-      />
-
       <div className="space-y-4 p-4">
         {/* computed outcome */}
         <div className={`rounded-xl p-4 ${OUTCOME_TONE[outcome]}`}>
@@ -214,14 +213,6 @@ export default function Outcome() {
               toggle) and retry.
             </p>
           </div>
-        )}
-
-        {!online && !failed && (
-          <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 p-3 text-sm font-medium text-warn">
-            <AlertIcon className="h-4 w-4" />
-            You're offline. Confirming keeps the report on screen and retries —
-            nothing is lost.
-          </p>
         )}
 
         <button

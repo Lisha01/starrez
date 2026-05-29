@@ -14,6 +14,8 @@ import type {
  * "reset demo data" action can rebuild from scratch.
  */
 export interface DataStore {
+  /** Bump to invalidate persisted demo data when the seed/shape changes. */
+  version: number;
   users: User[];
   buildings: Building[];
   floors: Floor[];
@@ -23,6 +25,8 @@ export interface DataStore {
   priorInspections: PriorInspection[];
   inspections: Inspection[];
 }
+
+export const SEED_VERSION = 2;
 
 const STANDARD_TEMPLATE: InspectionTemplate = {
   id: "tmpl_standard",
@@ -161,6 +165,7 @@ export function createSeedStore(): DataStore {
   }
 
   return {
+    version: SEED_VERSION,
     users,
     buildings,
     floors,

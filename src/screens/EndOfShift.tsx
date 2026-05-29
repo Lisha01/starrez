@@ -1,17 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useInspection } from "@/store/useInspection";
 import { useApi } from "@/hooks/useApi";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
-import ScreenHeading from "@/components/ScreenHeading";
 import { Loading, ErrorState } from "@/components/States";
 import { CheckIcon, RepeatIcon, AlertIcon } from "@/components/icons";
 
 export default function EndOfShift() {
   const currentUser = useSession((s) => s.currentUser);
   const online = useSession((s) => s.online);
-  const navigate = useNavigate();
   const draft = useInspection((s) => s.draft);
   const room = useInspection((s) => s.room);
   const setSubmitStatus = useInspection((s) => s.setSubmitStatus);
@@ -26,6 +24,8 @@ export default function EndOfShift() {
         : Promise.reject(new Error("No user")),
     [currentUser?.id],
   );
+
+  usePageChrome("End of shift", { subtitle: "Cycle summary" });
 
   const failedDraft = draft?.submitStatus === "failed" ? draft : null;
 
@@ -51,8 +51,6 @@ export default function EndOfShift() {
 
   return (
     <div>
-      <ScreenHeading title="End of shift" subtitle="Cycle summary" back="/" />
-
       <div className="space-y-5 p-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <Stat value={data.completed.length} label="Complete" tone="text-ok" />
@@ -111,14 +109,6 @@ export default function EndOfShift() {
             />
           )}
         </Section>
-
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="min-h-11 w-full rounded-xl border border-slate-300 font-semibold text-slate-700"
-        >
-          Back to Today
-        </button>
       </div>
     </div>
   );

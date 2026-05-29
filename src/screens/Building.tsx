@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useApi } from "@/hooks/useApi";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import type { Room } from "@/types";
-import ScreenHeading from "@/components/ScreenHeading";
 import { Loading, ErrorState, ProgressBar } from "@/components/States";
 import { RoomStatusBadge, RecurringBadge } from "@/components/badges";
 import { ChevronRight } from "@/components/icons";
@@ -31,6 +31,11 @@ export default function Building() {
     [currentUser?.id, buildingId],
   );
 
+  usePageChrome(data?.building.name ?? "Building", {
+    subtitle: "Rooms in walking order",
+    back: "/",
+  });
+
   async function undoSkip(roomId: string) {
     await api.setRoomStatus(roomId, "not_started");
     reload();
@@ -47,8 +52,6 @@ export default function Building() {
 
   return (
     <div>
-      <ScreenHeading title={data.building.name} subtitle="Rooms in walking order" back="/" />
-
       <div className="p-4">
         <div className="rounded-xl bg-slate-50 p-3">
           <div className="mb-2 flex items-center justify-between text-sm">
@@ -138,14 +141,6 @@ export default function Building() {
             </ul>
           </section>
         ))}
-
-        <button
-          type="button"
-          onClick={() => navigate("/end-of-shift")}
-          className="mt-6 min-h-11 w-full rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          End of shift summary
-        </button>
       </div>
 
       <SkipDialog

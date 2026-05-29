@@ -26,21 +26,19 @@ phone-sized frame — resize the window or use your browser's device toolbar.
 
 ## Using the demo
 
-A control strip is pinned to the bottom of the screen (demo-only — not part of
-the shipped product):
+The app runs as a single **Resident Advisor** (RA). The shell follows a
+Material-style layout:
 
-- **Role switch — RA / Supervisor / Admin.** Visibility is enforced in the mock
-  data layer, not just hidden in the UI:
-  - **RA** sees only rooms in their assigned area and only their own inspections.
-  - **Supervisor** sees all inspections within their area, across RAs.
-  - **Admin** sees everything (and is the role that would configure routes,
-    templates, and canned descriptions).
-  The seed includes inspections owned by two different RAs, so switching role
-  changes what appears.
-- **Online / Offline.** Simulates a dropped connection. While offline, a banner
-  shows and confirming a report fails — the in-progress room is kept on screen
-  with a **Retry** (also available from End of shift). No data is lost.
-- **Reset.** Restores the seeded demo data.
+- **Top app bar** (header) — contextual back arrow, the current screen title,
+  and the RA avatar (tap it to open **Profile**).
+- **Bottom navigation** (footer) — **Today**, **End of shift**, and **Profile**.
+
+Privacy is still enforced in the mock data layer (not just hidden in the UI):
+the RA reads only rooms in their assigned area and only their own inspections.
+The seed includes an inspection owned by a different RA to exercise that rule.
+
+The demo data is seeded on first load and auto-reseeds when the seed version
+changes, so the prototype always starts from a known state.
 
 ## The core flow
 
@@ -98,7 +96,8 @@ src/
   data/seed.ts          seeded mock store
   services/db.ts        IndexedDB persistence (survives reload)
   services/api.ts       mock backend: latency + role-scoped reads  <- real API goes here
-  store/useSession.ts   current user/role + connectivity toggle
+  store/useSession.ts   current RA session
+  store/useChrome.ts    title/back for the top app bar
   store/useInspection.ts in-progress inspection draft
   lib/outcome.ts        fixed outcome rules + templated summary
   lib/recurring.ts      recurring-flag comparison

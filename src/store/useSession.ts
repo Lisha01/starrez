@@ -1,26 +1,18 @@
 import { create } from "zustand";
-import type { Role, User } from "@/types";
+import type { User } from "@/types";
 import * as api from "@/services/api";
 
 interface SessionState {
   ready: boolean;
   users: User[];
   currentUser: User | null;
-  /** Simulated connectivity. The dev toggle flips this to demo retry (PRD §5.8). */
+  /** Connectivity flag used by the submit path. Always online in this build. */
   online: boolean;
-
   initSession: () => Promise<void>;
-  setRole: (role: Role) => void;
-  toggleOnline: () => void;
-  resetDemo: () => Promise<void>;
 }
 
-/** Pick a representative user for a role (the demo switches between roles). */
-function userForRole(users: User[], role: Role): User | undefined {
-  return users.find((u) => u.role === role);
-}
-
-export const useSession = create<SessionState>((set, get) => ({
+/** This build runs as a single Resident Advisor (no role switching). */
+export const useSession = create<SessionState>((set) => ({
   ready: false,
   users: [],
   currentUser: null,
@@ -31,25 +23,8 @@ export const useSession = create<SessionState>((set, get) => ({
     const users = await api.getUsers();
     set({
       users,
-      currentUser: userForRole(users, "ra") ?? users[0] ?? null,
+      currentUser: users.find((u) => u.role === "ra") ?? users[0] ?? null,
       ready: true,
-    });
-  },
-
-  setRole: (role) => {
-    const user = userForRole(get().users, role);
-    if (user) set({ currentUser: user });
-  },
-
-  toggleOnline: () => set((s) => ({ online: !s.online })),
-
-  resetDemo: async () => {
-    await api.resetDemoData();
-    const users = await api.getUsers();
-    set({
-      users,
-      currentUser: userForRole(users, "ra") ?? users[0] ?? null,
-      online: true,
     });
   },
 }));

@@ -1,14 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useApi } from "@/hooks/useApi";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
-import ScreenHeading from "@/components/ScreenHeading";
 import { Loading, ErrorState, ProgressBar } from "@/components/States";
 import { ChevronRight } from "@/components/icons";
 
 export default function Today() {
   const currentUser = useSession((s) => s.currentUser);
   const navigate = useNavigate();
+  usePageChrome("Today", { subtitle: currentUser?.name });
 
   const { data, loading, error, reload } = useApi(
     () =>
@@ -22,18 +23,9 @@ export default function Today() {
 
   return (
     <div>
-      <ScreenHeading
-        title="Today"
-        subtitle={`${currentUser.name} · ${roleLabel(currentUser.role)}`}
-      />
-
       <div className="space-y-4 p-4">
         <p className="text-sm text-slate-600">
-          {currentUser.role === "admin"
-            ? "You can view every area and configure routes, templates, and canned descriptions."
-            : currentUser.role === "supervisor"
-              ? "You can review inspections across all RAs in your area."
-              : "Your assigned buildings for this inspection cycle."}
+          Your assigned buildings for this inspection cycle.
         </p>
 
         {loading && <Loading />}
@@ -71,10 +63,4 @@ export default function Today() {
       </div>
     </div>
   );
-}
-
-function roleLabel(role: string): string {
-  if (role === "ra") return "Resident Advisor";
-  if (role === "supervisor") return "Supervisor";
-  return "Admin";
 }

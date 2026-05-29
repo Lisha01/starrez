@@ -10,6 +10,7 @@ import Inspection from "@/screens/Inspection";
 import ResidentMode from "@/screens/ResidentMode";
 import Outcome from "@/screens/Outcome";
 import EndOfShift from "@/screens/EndOfShift";
+import Profile from "@/screens/Profile";
 
 export default function App() {
   const ready = useSession((s) => s.ready);
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/room/:roomId/inspect" element={<Inspection />} />
         <Route path="/room/:roomId/outcome" element={<Outcome />} />
         <Route path="/end-of-shift" element={<EndOfShift />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       {/* Resident mode is intentionally outside the Layout: no demo bar, no

@@ -9,7 +9,7 @@ import type {
   RoomStatus,
   User,
 } from "@/types";
-import { createSeedStore, type DataStore } from "@/data/seed";
+import { createSeedStore, SEED_VERSION, type DataStore } from "@/data/seed";
 import { clearStore, loadStore, saveStore } from "./db";
 
 /*
@@ -39,7 +39,14 @@ async function persist(): Promise<void> {
 export async function init(): Promise<void> {
   if (loaded) return;
   const persisted = await loadStore();
-  if (persisted) store = persisted;
+  // Use persisted data only if it matches the current seed version; otherwise
+  // reseed so stale demo data from an earlier build is discarded.
+  if (persisted && persisted.version === SEED_VERSION) {
+    store = persisted;
+  } else {
+    store = createSeedStore();
+    await persist();
+  }
   loaded = true;
 }
 

@@ -84,3 +84,19 @@ export const PersonIcon = ({ className }: IconProps) => (
     <path d="M4 21a8 8 0 0 1 16 0" />
   </svg>
 );
+
+export const HomeIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9.5V21h14V9.5" />
+    <path d="M9 21v-6h6v6" />
+  </svg>
+);
+
+export const ClipboardIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" />
+    <path d="M8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2" />
+    <path d="M9 12h6M9 16h4" />
+  </svg>
+);

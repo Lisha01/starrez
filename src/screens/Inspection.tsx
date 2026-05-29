@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { recurringItemIds } from "@/lib/recurring";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import type { InspectionItem } from "@/types";
-import ScreenHeading from "@/components/ScreenHeading";
 import StatusControl from "@/components/StatusControl";
 import ItemEditor from "@/components/ItemEditor";
 import { RecurringBadge } from "@/components/badges";
@@ -29,6 +29,11 @@ export default function Inspection() {
     }
   }, [room]);
 
+  usePageChrome(room ? `Inspect Room ${room.number}` : "Inspection", {
+    subtitle: "Every item starts OK — open an item only if there's a problem",
+    back: `/room/${roomId}`,
+  });
+
   // Guard: draft must exist for this room (re-initialised from Room context).
   if (!draft || !template || !room || draft.roomId !== roomId) {
     navigate(`/room/${roomId}`, { replace: true });
@@ -52,12 +57,6 @@ export default function Inspection() {
 
   return (
     <div>
-      <ScreenHeading
-        title={`Inspect Room ${room.number}`}
-        subtitle="Every item starts OK — open an item only if there's a problem"
-        back={`/room/${roomId}`}
-      />
-
       <ul className="divide-y divide-slate-200">
         {template.items.map((t) => {
           const item = itemsById.get(t.id) as InspectionItem;
@@ -106,7 +105,7 @@ export default function Inspection() {
         })}
       </ul>
 
-      <div className="sticky bottom-0 border-t border-slate-200 bg-white p-4">
+      <div className="border-t border-slate-200 bg-white p-4">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="text-slate-600">
             {issues.length === 0

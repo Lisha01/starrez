@@ -3,9 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useInspection } from "@/store/useInspection";
 import { useApi } from "@/hooks/useApi";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import type { RoomDetail } from "@/services/api";
-import ScreenHeading from "@/components/ScreenHeading";
 import { Loading, ErrorState } from "@/components/States";
 import { RecurringBadge } from "@/components/badges";
 import Toggle from "@/components/Toggle";
@@ -32,12 +32,16 @@ export default function RoomContext() {
     if (data && currentUser) start(data, currentUser.id);
   }, [data, currentUser, start]);
 
+  usePageChrome(data ? `Room ${data.room.number}` : "Room", {
+    subtitle: "Review context before inspecting",
+    back: data ? `/building/${data.buildingId}` : null,
+  });
+
   if (loading) return <Loading />;
   if (error || !data)
     return <ErrorState message={error ?? "Not found"} onRetry={reload} />;
 
   const { room, resident, template, prior } = data;
-  const buildingBack = `/building/${data.buildingId}`;
   const recurringLabels = (prior?.flaggedItemIds ?? []).map(
     (id) => template.items.find((t) => t.id === id)?.label ?? id,
   );
@@ -45,12 +49,6 @@ export default function RoomContext() {
 
   return (
     <div>
-      <ScreenHeading
-        title={`Room ${room.number}`}
-        subtitle="Review context before inspecting"
-        back={buildingBack}
-      />
-
       <div className="space-y-4 p-4">
         {/* Resident */}
         <section className="rounded-xl border border-slate-200 p-4">
