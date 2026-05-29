@@ -1,0 +1,86 @@
+// Small inline SVG icons. Status icons pair with a text label + colour so
+// colour is never the sole cue (PRD §7). All are aria-hidden; the adjacent
+// text carries the meaning for screen readers.
+
+interface IconProps {
+  className?: string;
+}
+
+function base(className = "h-5 w-5") {
+  return {
+    className,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+}
+
+export const CheckIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
+export const AlertIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M12 9v4M12 17h.01" />
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+  </svg>
+);
+
+export const MinusIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M5 12h14" />
+  </svg>
+);
+
+export const ChevronRight = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+);
+
+export const ChevronDown = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+export const ArrowLeft = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
+export const RepeatIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="m17 2 4 4-4 4" />
+    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4" />
+    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+  </svg>
+);
+
+export const CameraIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+    <circle cx="12" cy="13" r="3" />
+  </svg>
+);
+
+export const WifiOffIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M2 8.8a15 15 0 0 1 4.2-2.5M16.7 11.1A10 10 0 0 1 19 12.9M19.4 8a15 15 0 0 0-5.6-3.3M12 20h.01" />
+  </svg>
+);
+
+export const PersonIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+);

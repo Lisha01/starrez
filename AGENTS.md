@@ -1,5 +1,18 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# StarRez Mobile Inspections — agent notes
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+Front-end prototype of the StarRez mobile inspection flow for Resident Advisors.
+Source of truth for behaviour: `StarRez_Mobile_Inspections_Design_PRD.md` in the repo root.
+
+## Stack
+- React 18 + TypeScript (strict) + Vite
+- React Router v6
+- Tailwind CSS v4 (`@tailwindcss/vite`)
+- Zustand for app state
+- Mock data layer in `src/services/api.ts` (in-memory + IndexedDB), no real backend
+
+## Rules
+- Rule-based only. No AI, ML, generated text, or suggestion engines.
+- Online-only. No offline mode / service worker / multi-room upload queue.
+- The RA confirms every report; nothing finalises a charge or work order on its own.
+- TypeScript strict; no `any` in app code. Small, focused components.
+- Accessibility target: WCAG 2.0 AA. Status uses icon + text + colour together.
