@@ -37,6 +37,7 @@ interface InspectionState {
   updateItem: (itemId: string, patch: Partial<InspectionItem>) => void;
   resetItem: (itemId: string) => void;
   setResidentAck: (ack: Inspection["residentAck"]) => void;
+  setOutcome: (outcome: Inspection["outcome"]) => void;
   setSubmitStatus: (status: Inspection["submitStatus"]) => void;
   clear: () => void;
 }
@@ -123,6 +124,9 @@ export const useInspection = create<InspectionState>((set, get) => ({
 
   setResidentAck: (ack) =>
     set((s) => (s.draft ? { draft: { ...s.draft, residentAck: ack } } : s)),
+
+  setOutcome: (outcome) =>
+    set((s) => (s.draft ? { draft: { ...s.draft, outcome } } : s)),
 
   setSubmitStatus: (status) =>
     set((s) => (s.draft ? { draft: { ...s.draft, submitStatus: status } } : s)),

@@ -195,13 +195,15 @@ export async function getRoomDetail(
   return delay({ room, buildingId: bId, resident, template, prior });
 }
 
-/** Next not-yet-handled room in walking order across the building. */
+/** Next not-yet-handled room in walking order after the given room. */
 export async function getNextRoom(
   user: User,
-  buildingId: string,
-  afterRouteOrder: number,
+  roomId: string,
 ): Promise<Room | null> {
   await init();
+  const current = store.rooms.find((r) => r.id === roomId);
+  const buildingId = buildingIdOfRoom(roomId);
+  if (!current || !buildingId) return null;
   assertCanAccessBuilding(user, buildingId);
   const floorIds = store.floors
     .filter((f) => f.buildingId === buildingId)
@@ -210,11 +212,38 @@ export async function getNextRoom(
     .filter(
       (r) =>
         floorIds.includes(r.floorId) &&
-        r.routeOrder > afterRouteOrder &&
+        r.routeOrder > current.routeOrder &&
         (r.status === "not_started" || r.status === "in_progress"),
     )
     .sort((a, b) => a.routeOrder - b.routeOrder)[0];
   return delay(candidate ?? null);
+}
+
+export interface ShiftSummary {
+  completed: Room[];
+  skipped: Room[];
+  remaining: number;
+}
+
+/** End-of-shift aggregation across the user's accessible buildings (PRD §5.7). */
+export async function getShiftSummary(user: User): Promise<ShiftSummary> {
+  await init();
+  const buildingIds = accessibleBuildingIds(user);
+  const floorIds = store.floors
+    .filter((f) => buildingIds.includes(f.buildingId))
+    .map((f) => f.id);
+  const rooms = store.rooms.filter((r) => floorIds.includes(r.floorId));
+  return delay({
+    completed: rooms
+      .filter((r) => r.status === "complete")
+      .sort((a, b) => a.routeOrder - b.routeOrder),
+    skipped: rooms
+      .filter((r) => r.status === "skipped")
+      .sort((a, b) => a.routeOrder - b.routeOrder),
+    remaining: rooms.filter(
+      (r) => r.status === "not_started" || r.status === "in_progress",
+    ).length,
+  });
 }
 
 // --- writes ------------------------------------------------------------------

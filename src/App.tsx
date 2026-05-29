@@ -8,18 +8,8 @@ import Building from "@/screens/Building";
 import RoomContext from "@/screens/RoomContext";
 import Inspection from "@/screens/Inspection";
 import ResidentMode from "@/screens/ResidentMode";
-
-// Screens built in later milestones.
-function Stub({ name }: { name: string }) {
-  return (
-    <div className="p-6 text-slate-500">
-      <h1 tabIndex={-1} className="text-lg font-bold text-slate-900 outline-none">
-        {name}
-      </h1>
-      <p className="mt-2 text-sm">Built in a later milestone.</p>
-    </div>
-  );
-}
+import Outcome from "@/screens/Outcome";
+import EndOfShift from "@/screens/EndOfShift";
 
 export default function App() {
   const ready = useSession((s) => s.ready);
@@ -44,8 +34,8 @@ export default function App() {
         <Route path="/building/:buildingId" element={<Building />} />
         <Route path="/room/:roomId" element={<RoomContext />} />
         <Route path="/room/:roomId/inspect" element={<Inspection />} />
-        <Route path="/room/:roomId/outcome" element={<Stub name="Outcome" />} />
-        <Route path="/end-of-shift" element={<Stub name="End of shift" />} />
+        <Route path="/room/:roomId/outcome" element={<Outcome />} />
+        <Route path="/end-of-shift" element={<EndOfShift />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       {/* Resident mode is intentionally outside the Layout: no demo bar, no
