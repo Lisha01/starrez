@@ -7,6 +7,7 @@ import Today from "@/screens/Today";
 import Building from "@/screens/Building";
 import RoomContext from "@/screens/RoomContext";
 import Inspection from "@/screens/Inspection";
+import ResidentMode from "@/screens/ResidentMode";
 
 // Screens built in later milestones.
 function Stub({ name }: { name: string }) {
@@ -43,14 +44,16 @@ export default function App() {
         <Route path="/building/:buildingId" element={<Building />} />
         <Route path="/room/:roomId" element={<RoomContext />} />
         <Route path="/room/:roomId/inspect" element={<Inspection />} />
-        <Route
-          path="/room/:roomId/resident/:itemId"
-          element={<Stub name="Resident mode" />}
-        />
         <Route path="/room/:roomId/outcome" element={<Stub name="Outcome" />} />
         <Route path="/end-of-shift" element={<Stub name="End of shift" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      {/* Resident mode is intentionally outside the Layout: no demo bar, no
+          role chrome, and no navigation to other rooms/residents (PRD §5.5). */}
+      <Route
+        path="/room/:roomId/resident/:itemId"
+        element={<ResidentMode />}
+      />
     </Routes>
   );
 }
