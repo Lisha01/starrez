@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { recurringItemIds } from "@/lib/recurring";
+import * as api from "@/services/api";
 import type { InspectionItem } from "@/types";
 import ScreenHeading from "@/components/ScreenHeading";
 import StatusControl from "@/components/StatusControl";
@@ -19,6 +20,14 @@ export default function Inspection() {
   const resetItem = useInspection((s) => s.resetItem);
 
   const itemRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+
+  // Mark the room in-progress once, so a held/failed room is visible in the
+  // building list and end-of-shift summary while it's being inspected.
+  useEffect(() => {
+    if (room && room.status === "not_started") {
+      void api.setRoomStatus(room.id, "in_progress");
+    }
+  }, [room]);
 
   // Guard: draft must exist for this room (re-initialised from Room context).
   if (!draft || !template || !room || draft.roomId !== roomId) {

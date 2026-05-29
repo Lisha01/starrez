@@ -216,6 +216,14 @@ export default function Outcome() {
           </div>
         )}
 
+        {!online && !failed && (
+          <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 p-3 text-sm font-medium text-warn">
+            <AlertIcon className="h-4 w-4" />
+            You're offline. Confirming keeps the report on screen and retries —
+            nothing is lost.
+          </p>
+        )}
+
         <button
           type="button"
           disabled={!canConfirm}
