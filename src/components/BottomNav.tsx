@@ -1,9 +1,8 @@
 import { NavLink } from "react-router-dom";
-import { HomeIcon, ClipboardIcon, PersonIcon } from "./icons";
+import { HomeIcon, PersonIcon } from "./icons";
 
 const DESTINATIONS = [
   { to: "/", label: "Today", Icon: HomeIcon },
-  { to: "/end-of-shift", label: "End of shift", Icon: ClipboardIcon },
   { to: "/profile", label: "Profile", Icon: PersonIcon },
 ];
 

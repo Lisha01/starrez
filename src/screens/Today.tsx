@@ -4,7 +4,7 @@ import { useApi } from "@/hooks/useApi";
 import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import { Loading, ErrorState, ProgressBar } from "@/components/States";
-import { ChevronRight } from "@/components/icons";
+import { ChevronRight, ClipboardIcon } from "@/components/icons";
 
 export default function Today() {
   const currentUser = useSession((s) => s.currentUser);
@@ -60,6 +60,17 @@ export default function Today() {
             </li>
           ))}
         </ul>
+
+        {data && data.length > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate("/end-of-shift")}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <ClipboardIcon className="h-5 w-5" />
+            Finish shift
+          </button>
+        )}
       </div>
     </div>
   );

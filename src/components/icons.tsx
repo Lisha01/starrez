@@ -100,3 +100,15 @@ export const ClipboardIcon = ({ className }: IconProps) => (
     <path d="M9 12h6M9 16h4" />
   </svg>
 );
+
+export const SkipIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M5 4v16M19 5v14L8 12z" />
+  </svg>
+);
+
+export const PlayIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M6 4l14 8-14 8z" />
+  </svg>
+);
