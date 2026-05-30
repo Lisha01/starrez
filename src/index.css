@@ -1,21 +1,29 @@
 @import "tailwindcss";
 
 /*
-  Palette chosen for WCAG 2.0 AA. Body text is slate-800 (#1e293b) on white
-  (≈ 13:1). Status colours below are used as borders/backgrounds with dark
-  text on top, and are always paired with an icon + text label — colour is
-  never the only cue (PRD §7).
+  Tokens. StarRez navy (`brand`) is the dominant brand colour and is used for
+  all primary actions and chrome. Status uses a small, consistent semantic set,
+  always paired with an icon + text label — colour is never the only cue
+  (PRD §7). WCAG 2.0 AA throughout.
+
+  Semantic roles:
+    brand  — primary actions, navigation, identity (navy)
+    ok     — positive / pass (green); soft green-50/100 tints for resting state,
+             reserving the solid token for accents (progress, icons)
+    warn   — attention / maintenance / in-progress (amber)
+    issue  — problem / error / chargeable damage (red)
+    na     — not applicable / neutral (slate)
 */
 @theme {
   --color-brand: #0f2a4a; /* navy — 11.8:1 on white */
   --color-brand-600: #16396b;
   --color-brand-50: #eef3fa;
 
-  /* status accents (text uses the -700 shades for ≥4.5:1 on white) */
-  --color-ok: #15803d; /* green-700  ≈ 4.6:1 */
-  --color-issue: #b91c1c; /* red-700    ≈ 5.9:1 */
-  --color-na: #475569; /* slate-600  ≈ 7.4:1 */
-  --color-warn: #b45309; /* amber-700  ≈ 5.1:1 (recurring badges) */
+  /* status accents (solid tokens; tinted variants use green/amber/red -800 text) */
+  --color-ok: #15803d; /* green-700 */
+  --color-issue: #b91c1c; /* red-700 */
+  --color-na: #475569; /* slate-600 */
+  --color-warn: #b45309; /* amber-700 */
 }
 
 html,
