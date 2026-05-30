@@ -13,10 +13,12 @@ export default function Layout() {
   const inInspectionFlow = pathname.startsWith("/room/");
 
   return (
-    <div className="flex min-h-full justify-center sm:py-6">
-      <div className="flex min-h-full w-full max-w-md flex-col bg-white shadow-sm sm:min-h-0 sm:h-[860px] sm:rounded-3xl sm:overflow-hidden">
+    <div className="flex h-full justify-center sm:py-6">
+      {/* Fixed-height column at every width so `main` is a real scroll
+          container — keeps the inspection sticky bar pinned to the viewport. */}
+      <div className="flex h-full w-full max-w-md flex-col overflow-hidden bg-white shadow-sm sm:h-[860px] sm:rounded-3xl">
         <TopAppBar />
-        <main className="flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
         {!inInspectionFlow && <BottomNav />}
