@@ -43,7 +43,7 @@ export default function Inspection() {
   }, [draft]);
 
   usePageChrome(room ? `Room ${room.number} · Inspect` : "Inspection", {
-    subtitle: "Every item starts OK — open one only if there's a problem",
+    subtitle: "Items default to OK — open one to flag a problem",
     back: `/room/${roomId}`,
   });
 

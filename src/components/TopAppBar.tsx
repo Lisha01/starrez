@@ -30,7 +30,7 @@ export default function TopAppBar() {
   }, [title]);
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-1.5">
+    <header className="flex min-h-16 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-1.5 py-2">
       {back ? (
         <button
           type="button"
@@ -58,7 +58,7 @@ export default function TopAppBar() {
           {title}
         </h1>
         {subtitle && (
-          <p className="truncate text-xs text-slate-500">{subtitle}</p>
+          <p className="text-xs leading-tight text-slate-500">{subtitle}</p>
         )}
       </div>
 

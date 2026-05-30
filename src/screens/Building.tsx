@@ -145,7 +145,7 @@ export default function Building() {
                         {recurring && <RecurringBadge />}
                         <span className="ml-auto" />
                         <RoomStatusBadge status="complete" />
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
                       </button>
                     </li>
                   );
@@ -173,7 +173,7 @@ export default function Building() {
                           <RoomStatusBadge status={room.status} />
                         </div>
                       </div>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
                     </button>
 
                     {/* skip / resume — a distinct target, separated from the card body */}

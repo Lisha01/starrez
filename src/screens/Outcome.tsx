@@ -114,7 +114,7 @@ export default function Outcome() {
                       </p>
                     </div>
                     {item.chargeable && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-warn">
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                         Chargeable
                       </span>
                     )}

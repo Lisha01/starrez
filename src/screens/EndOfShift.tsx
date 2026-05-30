@@ -55,7 +55,7 @@ export default function EndOfShift() {
         <div className="grid grid-cols-3 gap-2 text-center">
           <Stat value={data.completed.length} label="Complete" tone="text-ok" />
           <Stat value={data.skipped.length} label="Skipped" tone="text-na" />
-          <Stat value={data.remaining} label="Remaining" tone="text-warn" />
+          <Stat value={data.remaining} label="Remaining" tone="text-amber-800" />
         </div>
 
         {/* failed submission to retry */}
