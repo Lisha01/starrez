@@ -1,28 +1,10 @@
 import { useRef, useState } from "react";
-import type {
-  Annotation,
-  InspectionItem,
-  IssueType,
-  Photo,
-  Severity,
-  TemplateItem,
-} from "@/types";
+import type { Annotation, InspectionItem, Photo, TemplateItem } from "@/types";
+import { TYPE_OPTIONS, SEVERITY_OPTIONS } from "@/lib/labels";
 import Segmented from "./Segmented";
 import Toggle from "./Toggle";
 import PhotoMarkup from "./PhotoMarkup";
-import { CameraIcon, AlertIcon } from "./icons";
-
-const TYPE_OPTIONS: { value: IssueType; label: string }[] = [
-  { value: "damage", label: "Damage" },
-  { value: "maintenance", label: "Maintenance" },
-  { value: "cleanliness", label: "Cleanliness" },
-];
-
-const SEVERITY_OPTIONS: { value: Severity; label: string }[] = [
-  { value: "minor", label: "Minor" },
-  { value: "moderate", label: "Moderate" },
-  { value: "severe", label: "Severe" },
-];
+import { CameraIcon, AlertIcon, CheckIcon } from "./icons";
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -39,6 +21,8 @@ interface Props {
   residentPresent: boolean;
   onPatch: (patch: Partial<InspectionItem>) => void;
   onOpenResidentMode: () => void;
+  /** Collapse the editor to the summary chip. */
+  onDone: () => void;
 }
 
 /**
@@ -52,6 +36,7 @@ export default function ItemEditor({
   residentPresent,
   onPatch,
   onOpenResidentMode,
+  onDone,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   // The photo currently being annotated; a string id, or "new:<dataUrl>".
@@ -115,12 +100,14 @@ export default function ItemEditor({
         />
       </div>
 
-      <Field label="Description">
+      <Field label="Description *">
         <select
           aria-label={`Description for ${template.label}`}
           value={item.description}
           onChange={(e) => onPatch({ description: e.target.value })}
-          className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm ${
+            item.description ? "border-slate-300" : "border-issue"
+          }`}
         >
           <option value="">Select a description…</option>
           {template.cannedDescriptions.map((d) => (
@@ -129,6 +116,11 @@ export default function ItemEditor({
             </option>
           ))}
         </select>
+        {!item.description && (
+          <p className="mt-1 text-xs font-medium text-issue">
+            Choose a description to complete this item.
+          </p>
+        )}
       </Field>
 
       <Field label="Additional detail (optional)">
@@ -228,6 +220,17 @@ export default function ItemEditor({
           </button>
         </div>
       )}
+
+      {/* collapse to summary chip; blocked while a chargeable item has no photo */}
+      <button
+        type="button"
+        onClick={onDone}
+        disabled={needsPhoto}
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand font-semibold text-white disabled:opacity-40"
+      >
+        <CheckIcon className="h-4 w-4" />
+        {needsPhoto ? "Add a photo to finish" : "Done"}
+      </button>
 
       {markup && (
         <PhotoMarkup

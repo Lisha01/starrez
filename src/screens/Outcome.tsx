@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useInspection } from "@/store/useInspection";
 import { computeOutcome, buildSummary } from "@/lib/outcome";
+import { validateItem } from "@/lib/validation";
+import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
 import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import type { Outcome as OutcomeType } from "@/types";
@@ -15,9 +17,6 @@ const OUTCOME_TONE: Record<OutcomeType, string> = {
   "Maintenance required": "bg-amber-100 text-amber-800",
   "Cleanliness fail": "bg-red-100 text-red-800",
 };
-
-const TYPE_LABEL = { damage: "Damage", maintenance: "Maintenance", cleanliness: "Cleanliness" };
-const SEVERITY_LABEL = { minor: "Minor", moderate: "Moderate", severe: "Severe" };
 
 export default function Outcome() {
   const { roomId = "" } = useParams();
@@ -51,9 +50,15 @@ export default function Outcome() {
   const summary = buildSummary(draft.items, labelOf);
   const issues = draft.items.filter((i) => i.status === "issue");
 
+  // Items flagged as an issue but missing a required field block confirm.
+  const invalid = issues
+    .map((i) => ({ item: i, result: validateItem(i) }))
+    .filter((x) => !x.result.valid);
+  const hasInvalid = invalid.length > 0;
+
   const needsAck = draft.residentPresent;
   const ackChosen = draft.residentAck === "agreed" || draft.residentAck === "disagreed";
-  const canConfirm = !submitting && (!needsAck || ackChosen);
+  const canConfirm = !submitting && !hasInvalid && (!needsAck || ackChosen);
 
   async function confirm() {
     if (!currentUser || !draft) return;
@@ -149,6 +154,29 @@ export default function Outcome() {
           </p>
         )}
 
+        {hasInvalid && (
+          <section
+            role="alert"
+            className="rounded-xl border border-issue bg-red-50 p-4"
+          >
+            <div className="flex items-center gap-2">
+              <AlertIcon className="h-5 w-5 text-issue" />
+              <h2 className="font-bold text-issue">
+                {invalid.length} item{invalid.length === 1 ? "" : "s"} need
+                {invalid.length === 1 ? "s" : ""} attention
+              </h2>
+            </div>
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              {invalid.map(({ item, result }) => (
+                <li key={item.itemId}>
+                  <span className="font-semibold">{labelOf(item.itemId)}</span> —
+                  needs {result.missing.join(" and ")}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <button
           type="button"
           onClick={() => navigate(`/room/${roomId}/inspect`)}
@@ -209,8 +237,7 @@ export default function Outcome() {
           >
             <p className="font-semibold text-issue">Submission failed.</p>
             <p className="mt-1 text-slate-700">
-              Your data is safe. Check the connection (use the demo Offline
-              toggle) and retry.
+              Your data is safe. Check the connection and retry.
             </p>
           </div>
         )}
@@ -223,11 +250,13 @@ export default function Outcome() {
         >
           {submitting
             ? "Submitting…"
-            : failed
-              ? "Retry submission"
-              : needsAck && !ackChosen
-                ? "Choose acknowledgement to confirm"
-                : "Confirm & save report"}
+            : hasInvalid
+              ? `Resolve ${invalid.length} item${invalid.length === 1 ? "" : "s"} to confirm`
+              : failed
+                ? "Retry submission"
+                : needsAck && !ackChosen
+                  ? "Choose acknowledgement to confirm"
+                  : "Confirm & save report"}
         </button>
         <p className="text-center text-xs text-slate-500">
           Nothing is saved and no charge or work order is created until you
