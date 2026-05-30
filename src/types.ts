@@ -15,6 +15,14 @@ export interface Building {
   name: string;
 }
 
+/** The active inspection cycle (move-in / move-out / routine). */
+export interface Cycle {
+  id: string;
+  name: string; // e.g. "Move-out — May 2026"
+  type: string; // e.g. "Move-out"
+  dueDate: string; // ISO date
+}
+
 export interface Floor {
   id: string;
   buildingId: string;
@@ -31,6 +39,8 @@ export interface Room {
   id: string;
   floorId: string;
   number: string;
+  /** Room type, e.g. "Standard single". */
+  type: string;
   /** Walking-route order within the building; deliberately != room number. */
   routeOrder: number;
   status: RoomStatus;

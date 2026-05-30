@@ -1,5 +1,6 @@
 import type {
   Building,
+  Cycle,
   Floor,
   Inspection,
   InspectionTemplate,
@@ -16,6 +17,7 @@ import type {
 export interface DataStore {
   /** Bump to invalidate persisted demo data when the seed/shape changes. */
   version: number;
+  cycle: Cycle;
   users: User[];
   buildings: Building[];
   floors: Floor[];
@@ -26,7 +28,14 @@ export interface DataStore {
   inspections: Inspection[];
 }
 
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
+
+const CYCLE: Cycle = {
+  id: "cycle_moveout_2026",
+  name: "Move-out — May 2026",
+  type: "Move-out",
+  dueDate: "2026-06-02",
+};
 
 const STANDARD_TEMPLATE: InspectionTemplate = {
   id: "tmpl_standard",
@@ -94,6 +103,7 @@ export function createSeedStore(): DataStore {
     id: `r_${number.toLowerCase()}`,
     floorId,
     number,
+    type: "Standard single",
     routeOrder,
     status: "not_started",
     // Leave the last room vacant to exercise the "no resident" path.
@@ -166,6 +176,7 @@ export function createSeedStore(): DataStore {
 
   return {
     version: SEED_VERSION,
+    cycle: CYCLE,
     users,
     buildings,
     floors,

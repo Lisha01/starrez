@@ -1,5 +1,6 @@
 import type {
   Building,
+  Cycle,
   Floor,
   Inspection,
   InspectionTemplate,
@@ -97,6 +98,13 @@ export async function getUser(id: string): Promise<User | undefined> {
   return delay(store.users.find((u) => u.id === id));
 }
 
+// --- cycle -------------------------------------------------------------------
+
+export async function getCurrentCycle(): Promise<Cycle> {
+  await init();
+  return delay(store.cycle);
+}
+
 // --- buildings (Today) -------------------------------------------------------
 
 export interface BuildingProgress {
@@ -176,6 +184,7 @@ export async function getBuildingDetail(
 export interface RoomDetail {
   room: Room;
   buildingId: string;
+  cycle: Cycle;
   resident: Resident | null;
   template: InspectionTemplate;
   prior: PriorInspection | null;
@@ -199,7 +208,14 @@ export async function getRoomDetail(
   const prior =
     store.priorInspections.find((p) => p.roomId === roomId) ?? null;
 
-  return delay({ room, buildingId: bId, resident, template, prior });
+  return delay({
+    room,
+    buildingId: bId,
+    cycle: store.cycle,
+    resident,
+    template,
+    prior,
+  });
 }
 
 /** Next not-yet-handled room in walking order after the given room. */
