@@ -2,9 +2,23 @@ import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { usePageChrome } from "@/hooks/usePageChrome";
+import { useLiveQuery } from "dexie-react-hooks";
 import Layout from "@/components/Layout";
 import { Loading } from "@/components/States";
 import Queue from "@/screens/Queue";
+import BuildingPicker from "@/screens/BuildingPicker";
+import * as api from "@/services/api";
+
+/** Landing: building picker when >1 building is assigned, else the queue. */
+function Home() {
+  const currentUser = useSession((s) => s.currentUser);
+  const buildings = useLiveQuery(
+    () => (currentUser ? api.getAssignedBuildings(currentUser) : Promise.resolve([])),
+    [currentUser?.id],
+  );
+  if (buildings === undefined) return <Loading />;
+  return buildings.length > 1 ? <BuildingPicker /> : <Queue />;
+}
 
 // Placeholder for screens built in later milestones.
 function Stub({ name, back }: { name: string; back?: string }) {
@@ -31,7 +45,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Queue />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/b/:buildingId" element={<Queue />} />
         <Route path="/task/:taskId" element={<Stub name="Task context" />} />
         <Route path="/task/:taskId/inspect" element={<Stub name="Inspection" back="/" />} />
         <Route path="/task/:taskId/review" element={<Stub name="Review & sign" back="/" />} />
