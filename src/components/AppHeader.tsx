@@ -45,7 +45,7 @@ export default function AppHeader({
         <h1 ref={headingRef} tabIndex={-1} className="truncate text-xl font-semibold text-slate-900 outline-none">
           {title}
         </h1>
-        {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="text-xs leading-tight text-slate-500">{subtitle}</p>}
       </div>
       {action}
       {currentUser && (

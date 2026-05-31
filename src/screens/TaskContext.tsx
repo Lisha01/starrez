@@ -167,7 +167,7 @@ function BaselineCard({
         className="flex w-full items-center justify-between gap-2 p-4 text-left"
       >
         <span>
-          <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase">
+          <span className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
             Move-in baseline · {formatDateLong(baseline.date)}
           </span>
           <span className="font-semibold text-slate-900">

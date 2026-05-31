@@ -45,11 +45,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Always-visible focus indicator for keyboard/switch users (PRD §7). */
+/* Always-visible focus indicator for keyboard/switch users (PRD §10). */
 :focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Headings receive focus on route change (for screen readers); they are not
+   interactive, so suppress the visible box to avoid a distracting outline. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 /* Utility: visually hidden but available to screen readers. */
