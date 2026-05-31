@@ -33,3 +33,8 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
   moderate: "Moderate",
   severe: "Severe",
 };
+
+export const ORIGIN_LABEL: Record<"pre_existing" | "during_stay", string> = {
+  pre_existing: "Pre-existing at move-in",
+  during_stay: "Raised during stay",
+};

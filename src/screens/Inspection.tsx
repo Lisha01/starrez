@@ -3,13 +3,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { usePageChrome } from "@/hooks/usePageChrome";
 import { validateItem, hasIssueData } from "@/lib/validation";
-import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
+import { TYPE_LABEL, SEVERITY_LABEL, RESPONSIBILITY_LABEL } from "@/lib/labels";
 import * as api from "@/services/api";
 import type { InspectionItem, ItemStatus, TemplateItem } from "@/types";
 import StatusControl from "@/components/StatusControl";
 import ItemEditor from "@/components/ItemEditor";
 import Modal from "@/components/Modal";
 import { RecurringBadge } from "@/components/badges";
+import { OriginTag } from "@/components/PriorIssue";
 import { ChevronDown, AlertIcon, CheckIcon } from "@/components/icons";
 
 const BASELINE_LABEL: Record<ItemStatus, string> = { good: "good", issue: "issue", na: "N/A" };
@@ -52,7 +53,11 @@ export default function Inspection() {
 
   const isMoveOut = ctx.task.type === "move_out";
   const baselineItems = ctx.baseline?.items ?? {};
-  const recurring = new Set(ctx.prior?.flaggedItemIds ?? []);
+  const priorByItem = new Map((ctx.prior?.flaggedItems ?? []).map((f) => [f.itemId, f]));
+  // Items whose problem pre-dates move-in → the property is responsible.
+  const preExistingIds = new Set<string>();
+  for (const f of ctx.prior?.flaggedItems ?? []) if (f.origin === "pre_existing") preExistingIds.add(f.itemId);
+  for (const [id, bl] of Object.entries(baselineItems)) if (bl.status === "issue") preExistingIds.add(id);
   const byId = new Map(draft.items.map((i) => [i.itemId, i]));
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
 
@@ -63,8 +68,11 @@ export default function Inspection() {
     setExpanded((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
   function applyStatus(id: string, next: ItemStatus) {
-    if (next === "issue") { updateItem(id, { status: "issue" }); setExpanded((p) => new Set(p).add(id)); }
-    else { resetItem(id); if (next === "na") updateItem(id, { status: "na" }); collapse(id); }
+    if (next === "issue") {
+      // A re-flagged pre-existing problem defaults to the property's responsibility.
+      updateItem(id, preExistingIds.has(id) ? { status: "issue", responsibility: "property" } : { status: "issue" });
+      setExpanded((p) => new Set(p).add(id));
+    } else { resetItem(id); if (next === "na") updateItem(id, { status: "na" }); collapse(id); }
   }
   function changeStatus(it: InspectionItem, next: ItemStatus) {
     if (it.status === "issue" && next !== "issue" && hasIssueData(it)) { setDiscard({ itemId: it.itemId, next }); return; }
@@ -105,12 +113,14 @@ export default function Inspection() {
                 const v = validateItem(item);
                 const chip = `${TYPE_LABEL[item.issueType]} · ${SEVERITY_LABEL[item.severity]}${item.chargeable ? " · Chargeable" : ""}`;
                 const baseState = isMoveOut ? (baselineItems[t.id]?.status ?? "good") : null;
+                const priorFlag = priorByItem.get(t.id);
+                const baseDesc = baselineItems[t.id]?.description;
                 return (
                   <li key={t.id}>
                     <div className="p-4">
                       <div className="mb-1 flex items-center gap-2">
                         <span className="font-semibold text-slate-900">{t.label}</span>
-                        {recurring.has(t.id) && <RecurringBadge />}
+                        {priorFlag && <RecurringBadge />}
                         {isIssue && (
                           <button type="button" onClick={() => toggle(t.id)} aria-expanded={isOpen} className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand hover:bg-brand-50">
                             {isOpen ? "Collapse" : "Edit"}
@@ -119,11 +129,29 @@ export default function Inspection() {
                         )}
                       </div>
 
+                      {/* move-in baseline state, with the exact pre-existing problem */}
                       {isMoveOut && (
-                        <p className="mb-2 text-xs text-violet-800">
+                        <p className="mb-1 text-xs text-violet-800">
                           Move-in baseline: <span className="font-semibold">{BASELINE_LABEL[baseState ?? "good"]}</span>
+                          {baseState === "issue" && baseDesc ? ` — ${baseDesc}` : ""}
+                          {baseState === "issue" ? " · pre-existing, property's" : ""}
                           {ctx.baseline ? "" : " (no baseline)"}
                         </p>
+                      )}
+
+                      {/* exact issue from the last inspection (the recurring detail) */}
+                      {priorFlag && (
+                        <div className="mb-2 rounded-lg bg-amber-50 p-2">
+                          <p className="text-xs font-medium text-slate-700">
+                            Last inspection: {priorFlag.description || t.label}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <OriginTag origin={priorFlag.origin} />
+                            <span className="text-xs text-slate-600">
+                              {TYPE_LABEL[priorFlag.issueType]} · {SEVERITY_LABEL[priorFlag.severity]} · {RESPONSIBILITY_LABEL[priorFlag.responsibility]}
+                            </span>
+                          </div>
+                        </div>
                       )}
 
                       {isIssue && !isOpen && (

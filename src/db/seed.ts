@@ -12,7 +12,7 @@ import type {
 } from "@/types";
 import { db } from "./schema";
 
-export const SEED_VERSION = 1;
+export const SEED_VERSION = 2;
 
 // --- shared description library (configured in StarRez Web in production) -----
 
@@ -197,9 +197,21 @@ export function createSeed(): SeedData {
   const m = buildRoomsAndTasks(MARZAHN_ROOMS, HELLERSDORF_ROOMS.length, "u_ra1");
 
   const priorInspections: PriorInspection[] = [
-    { id: "prior_101", roomId: "r_101", date: "2026-01-16", type: "routine", outcome: "Maintenance required", flaggedItemIds: ["desk", "walls"] },
-    { id: "prior_202", roomId: "r_202", date: "2026-01-17", type: "routine", outcome: "Pass", flaggedItemIds: [] },
-    { id: "prior_g04", roomId: "r_g04", date: "2026-01-15", type: "routine", outcome: "Pass", flaggedItemIds: [] },
+    {
+      id: "prior_101",
+      roomId: "r_101",
+      date: "2026-01-16",
+      type: "routine",
+      outcome: "Maintenance required",
+      flaggedItems: [
+        // Pre-existing at move-in (matches the move-in baseline) — property's.
+        { itemId: "walls", issueType: "damage", severity: "minor", responsibility: "property", description: "Scuff marks", origin: "pre_existing" },
+        // Raised during the stay — resident-responsible per the previous notes.
+        { itemId: "desk", issueType: "damage", severity: "moderate", responsibility: "resident", description: "Wobbly / loose", origin: "during_stay" },
+      ],
+    },
+    { id: "prior_202", roomId: "r_202", date: "2026-01-17", type: "routine", outcome: "Pass", flaggedItems: [] },
+    { id: "prior_g04", roomId: "r_g04", date: "2026-01-15", type: "routine", outcome: "Pass", flaggedItems: [] },
   ];
 
   return {

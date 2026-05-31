@@ -173,6 +173,23 @@ export interface BaselineItem {
   description?: string;
 }
 
+/** Where a flagged item's problem originated, which drives responsibility. */
+export type IssueOrigin = "pre_existing" | "during_stay";
+
+/** A flagged item recorded on a prior inspection, with its exact detail. */
+export interface PriorFlaggedItem {
+  itemId: string;
+  issueType: IssueType;
+  severity: Severity;
+  responsibility: Responsibility;
+  description: string;
+  /**
+   * pre_existing — present at move-in; the property/owner is responsible.
+   * during_stay — raised during the resident's stay (per the previous notes).
+   */
+  origin: IssueOrigin;
+}
+
 /** A prior (non-baseline) inspection summary used for "last inspection" context. */
 export interface PriorInspection {
   id: string;
@@ -180,5 +197,5 @@ export interface PriorInspection {
   date: string;
   type: TaskType;
   outcome: Outcome;
-  flaggedItemIds: string[];
+  flaggedItems: PriorFlaggedItem[];
 }

@@ -9,6 +9,7 @@ import * as api from "@/services/api";
 import type { TaskContext as TaskCtx } from "@/services/api";
 import { Loading, ErrorState } from "@/components/States";
 import { TypeTag, RecurringBadge } from "@/components/badges";
+import { PriorIssueDetail } from "@/components/PriorIssue";
 import Toggle from "@/components/Toggle";
 import Modal from "@/components/Modal";
 import { ChevronDown, PersonIcon } from "@/components/icons";
@@ -49,7 +50,9 @@ export default function TaskContext() {
   const labelOf = (id: string) =>
     template.sections.flatMap((s) => s.items).find((i) => i.id === id)?.label ?? id;
   const residentPresent = draft?.residentPresent ?? false;
-  const recurringLabels = (prior?.flaggedItemIds ?? []).map(labelOf);
+  const flagged = prior?.flaggedItems ?? [];
+  const preExisting = flagged.filter((f) => f.origin === "pre_existing");
+  const duringStay = flagged.filter((f) => f.origin === "during_stay");
 
   return (
     <div className="space-y-4 p-4">
@@ -69,16 +72,46 @@ export default function TaskContext() {
         <LastInspection prior={prior} labelOf={labelOf} />
       )}
 
-      {/* recurring */}
-      {recurringLabels.length > 0 && (
+      {/* recurring — exact prior issues, split by who is responsible */}
+      {flagged.length > 0 && (
         <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
           <div className="flex items-center gap-2">
             <RecurringBadge />
-            <h2 className="font-semibold text-slate-900">Re-check these items</h2>
+            <h2 className="font-semibold text-slate-900">Re-check these issues</h2>
           </div>
-          <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
-            {recurringLabels.map((l) => <li key={l}>{l}</li>)}
-          </ul>
+          <p className="mt-1 text-sm text-slate-600">
+            Recorded on the last inspection ({formatDateLong(prior!.date)}).
+          </p>
+
+          {preExisting.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Pre-existing at move-in · property's responsibility
+              </p>
+              <ul className="mt-2 space-y-2">
+                {preExisting.map((f) => (
+                  <li key={f.itemId} className="rounded-lg bg-white/70 p-2">
+                    <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {duringStay.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                Raised during the stay
+              </p>
+              <ul className="mt-2 space-y-2">
+                {duringStay.map((f) => (
+                  <li key={f.itemId} className="rounded-lg bg-white/70 p-2">
+                    <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
@@ -230,9 +263,13 @@ function LastInspection({
       </button>
       {open && (
         <div className="border-t border-slate-100 p-4 text-sm text-slate-700">
-          {prior.flaggedItemIds.length > 0 ? (
-            <ul className="list-disc pl-5">
-              {prior.flaggedItemIds.map((id) => <li key={id}>{labelOf(id)}</li>)}
+          {prior.flaggedItems.length > 0 ? (
+            <ul className="space-y-2">
+              {prior.flaggedItems.map((f) => (
+                <li key={f.itemId}>
+                  <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
+                </li>
+              ))}
             </ul>
           ) : (
             <p>No items were flagged last time.</p>
