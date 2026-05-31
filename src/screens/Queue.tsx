@@ -15,7 +15,7 @@ import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon
 const FILTER_GROUPS: { title: string; chips: { key: string; label: string }[] }[] = [
   { title: "Status", chips: [{ key: "remaining", label: "Remaining" }, { key: "skipped", label: "Skipped" }] },
   { title: "Type", chips: [{ key: "move_in", label: "Move-in" }, { key: "move_out", label: "Move-out" }, { key: "routine", label: "Routine" }] },
-  { title: "Flag", chips: [{ key: "recurring", label: "Recurring" }] },
+  { title: "Flag", chips: [{ key: "recurring", label: "Open issue" }] },
 ];
 
 export default function Queue() {
@@ -275,7 +275,7 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Room ${q.room.number}, ${t.word}${inProgress ? ", in progress" : ""}${recurring ? ", recurring" : ""}, stop ${q.task.routeOrder}, open`}
+        aria-label={`Room ${q.room.number}, ${t.word}${inProgress ? ", in progress" : ""}${recurring ? ", open issue" : ""}, stop ${q.task.routeOrder}, open`}
         className="flex w-full items-stretch gap-3 px-4 py-3.5 text-left hover:bg-brand-50"
       >
         <AccentBar type={q.task.type} />
