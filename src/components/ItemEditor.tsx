@@ -196,11 +196,12 @@ export default function ItemEditor({
           <AddLink label="Add resident comment" onClick={onOpenResidentMode} />
         ))}
 
-      {/* Secondary per-item action — clearly lighter than the room's primary */}
+      {/* Secondary per-item action — outlined, clearly lighter than the room's
+          solid-navy primary, but unmistakably actionable (not a faint tint). */}
       <button
         type="button"
         onClick={handleSave}
-        className="min-h-11 w-full rounded-lg bg-brand-50 font-semibold text-brand hover:bg-brand-50/70"
+        className="min-h-11 w-full rounded-lg border border-brand bg-white font-semibold text-brand hover:bg-brand-50"
       >
         Save item
       </button>
