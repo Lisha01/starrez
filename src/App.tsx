@@ -7,6 +7,7 @@ import Layout from "@/components/Layout";
 import { Loading } from "@/components/States";
 import Queue from "@/screens/Queue";
 import BuildingPicker from "@/screens/BuildingPicker";
+import TaskContext from "@/screens/TaskContext";
 import * as api from "@/services/api";
 
 /** Landing: building picker when >1 building is assigned, else the queue. */
@@ -47,7 +48,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/b/:buildingId" element={<Queue />} />
-        <Route path="/task/:taskId" element={<Stub name="Task context" />} />
+        <Route path="/task/:taskId" element={<TaskContext />} />
         <Route path="/task/:taskId/inspect" element={<Stub name="Inspection" back="/" />} />
         <Route path="/task/:taskId/review" element={<Stub name="Review & sign" back="/" />} />
         <Route path="/task/:taskId/comparison" element={<Stub name="Comparison report" back="/" />} />
