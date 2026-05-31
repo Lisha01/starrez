@@ -56,6 +56,8 @@ export default function Inspection() {
   const priorByItem = new Map((ctx.prior?.flaggedItems ?? []).map((f) => [f.itemId, f]));
   const byId = new Map(draft.items.map((i) => [i.itemId, i]));
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
+  // An open editor means an item is still being edited / not saved.
+  const hasOpenEditor = expanded.size > 0;
 
   function collapse(id: string) {
     setExpanded((p) => { const n = new Set(p); n.delete(id); return n; });
@@ -179,13 +181,21 @@ export default function Inspection() {
       </div>
 
       <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
-          {flaggedCount === 0 ? "All items good" : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
+        <p
+          className={`mb-2 text-center text-sm font-medium ${hasOpenEditor ? "text-amber-800" : "text-slate-600"}`}
+          aria-live="polite"
+        >
+          {hasOpenEditor
+            ? "Save the open item to continue"
+            : flaggedCount === 0
+              ? "All items good"
+              : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
         </p>
         <button
           type="button"
+          disabled={hasOpenEditor}
           onClick={() => navigate(`/task/${taskId}/review`)}
-          className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600"
+          className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
         >
           Review &amp; confirm
         </button>
