@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { Annotation, InspectionItem, Photo, TemplateItem } from "@/types";
-import { TYPE_OPTIONS, SEVERITY_OPTIONS } from "@/lib/labels";
+import { TYPE_OPTIONS, SEVERITY_OPTIONS, RESPONSIBILITY_OPTIONS } from "@/lib/labels";
 import Segmented from "./Segmented";
 import Toggle from "./Toggle";
 import PhotoMarkup from "./PhotoMarkup";
@@ -21,14 +21,13 @@ interface Props {
   residentPresent: boolean;
   onPatch: (patch: Partial<InspectionItem>) => void;
   onOpenResidentMode: () => void;
-  /** Collapse the editor to the summary chip. */
   onDone: () => void;
 }
 
 /**
- * Editor shown when an item's status is "Issue". Holds the fixed fields, the
- * item's canned descriptions, and photo capture + markup. Chargeable requires
- * a photo before the item is valid (PRD §5.4).
+ * Editor shown inline when an item's status is "Issue" (PRD §7.3). Fields in
+ * the spec order. Chargeable is selectable only when responsibility is
+ * Resident, and requires a photo before the item can be finished.
  */
 export default function ItemEditor({
   item,
@@ -39,7 +38,6 @@ export default function ItemEditor({
   onDone,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
-  // The photo currently being annotated; a string id, or "new:<dataUrl>".
   const [markup, setMarkup] = useState<
     { mode: "new"; dataUrl: string } | { mode: "edit"; photo: Photo } | null
   >(null);
@@ -48,10 +46,9 @@ export default function ItemEditor({
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-selecting the same file
+    e.target.value = "";
     if (!file) return;
-    const dataUrl = await readFileAsDataUrl(file);
-    setMarkup({ mode: "new", dataUrl });
+    setMarkup({ mode: "new", dataUrl: await readFileAsDataUrl(file) });
   }
 
   function saveNewPhoto(dataUrl: string, caption: string, annotations: Annotation[]) {
@@ -67,65 +64,58 @@ export default function ItemEditor({
   }
 
   function saveEditedPhoto(id: string, caption: string, annotations: Annotation[]) {
-    onPatch({
-      photos: item.photos.map((p) => (p.id === id ? { ...p, caption, annotations } : p)),
-    });
+    onPatch({ photos: item.photos.map((p) => (p.id === id ? { ...p, caption, annotations } : p)) });
     setMarkup(null);
-  }
-
-  function removePhoto(id: string) {
-    onPatch({ photos: item.photos.filter((p) => p.id !== id) });
   }
 
   return (
     <div className="space-y-4 border-t border-slate-200 bg-slate-50 p-4">
       <Field label="Issue type">
+        <Segmented label="Issue type" options={TYPE_OPTIONS} value={item.issueType} onChange={(issueType) => onPatch({ issueType })} />
+      </Field>
+
+      <Field label="Responsibility">
         <Segmented
-          label="Issue type"
-          options={TYPE_OPTIONS}
-          value={item.issueType}
-          onChange={(issueType) => onPatch({ issueType })}
+          label="Responsibility"
+          options={RESPONSIBILITY_OPTIONS}
+          value={item.responsibility}
+          onChange={(responsibility) =>
+            // Property issues can't be charged to the resident.
+            onPatch({ responsibility, chargeable: responsibility === "resident" ? item.chargeable : false })
+          }
         />
       </Field>
 
       <Field label="Severity">
-        <Segmented
-          label="Severity"
-          options={SEVERITY_OPTIONS}
-          value={item.severity}
-          onChange={(severity) => onPatch({ severity })}
-        />
+        <Segmented label="Severity" options={SEVERITY_OPTIONS} value={item.severity} onChange={(severity) => onPatch({ severity })} />
       </Field>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-3">
-        <Toggle
-          checked={item.chargeable}
-          onChange={(chargeable) => onPatch({ chargeable })}
-          label="Chargeable to resident?"
-          description="A photo is required when chargeable."
-        />
-      </div>
+      {item.responsibility === "resident" && (
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
+          <Toggle
+            checked={item.chargeable}
+            onChange={(chargeable) => onPatch({ chargeable })}
+            label="Chargeable to resident?"
+            description="A photo is required when chargeable."
+            stateLabels={{ on: "Yes", off: "No" }}
+          />
+        </div>
+      )}
 
       <Field label="Description *">
         <select
           aria-label={`Description for ${template.label}`}
           value={item.description}
           onChange={(e) => onPatch({ description: e.target.value })}
-          className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm ${
-            item.description ? "border-slate-300" : "border-issue"
-          }`}
+          className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm ${item.description ? "border-slate-300" : "border-issue"}`}
         >
           <option value="">Select a description…</option>
           {template.descriptions.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
+            <option key={d} value={d}>{d}</option>
           ))}
         </select>
         {!item.description && (
-          <p className="mt-1 text-xs font-medium text-issue">
-            Choose a description to complete this item.
-          </p>
+          <p className="mt-1 text-xs font-medium text-issue">Choose a description to complete this item.</p>
         )}
       </Field>
 
@@ -140,7 +130,6 @@ export default function ItemEditor({
         />
       </Field>
 
-      {/* photos */}
       <div>
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-700">Photos</span>
@@ -152,23 +141,11 @@ export default function ItemEditor({
             <CameraIcon className="h-4 w-4" />
             Add photo
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handleFile}
-            className="sr-only"
-            aria-hidden="true"
-            tabIndex={-1}
-          />
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handleFile} className="sr-only" aria-hidden="true" tabIndex={-1} />
         </div>
 
         {needsPhoto && (
-          <p
-            role="alert"
-            className="mt-2 flex items-center gap-1.5 text-sm font-medium text-issue"
-          >
+          <p role="alert" className="mt-2 flex items-center gap-1.5 text-sm font-medium text-issue">
             <AlertIcon className="h-4 w-4" />
             A photo is required for a chargeable item.
           </p>
@@ -184,20 +161,10 @@ export default function ItemEditor({
                   className="block w-full overflow-hidden rounded-lg border border-slate-300"
                   aria-label={`Edit photo: ${photo.caption || "no caption"}`}
                 >
-                  <img
-                    src={photo.imageDataUrl}
-                    alt={photo.caption || "Inspection photo"}
-                    className="aspect-square w-full object-cover"
-                  />
+                  <img src={photo.imageDataUrl} alt={photo.caption || "Inspection photo"} className="aspect-square w-full object-cover" />
                 </button>
-                <p className="truncate text-xs text-slate-500">
-                  {photo.caption || "No caption"}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => removePhoto(photo.id)}
-                  className="text-xs font-semibold text-issue hover:underline"
-                >
+                <p className="truncate text-xs text-slate-500">{photo.caption || "No caption"}</p>
+                <button type="button" onClick={() => onPatch({ photos: item.photos.filter((p) => p.id !== photo.id) })} className="text-xs font-semibold text-issue hover:underline">
                   Remove
                 </button>
               </li>
@@ -206,28 +173,20 @@ export default function ItemEditor({
         )}
       </div>
 
-      {/* resident comment entry point (only when resident present) */}
       {residentPresent && (
         <div className="rounded-lg border border-slate-200 bg-white p-3">
           <p className="text-sm font-medium text-slate-700">Resident comment</p>
           {item.residentComment ? (
-            <p className="mt-1 rounded bg-slate-50 p-2 text-sm text-slate-700 italic">
-              “{item.residentComment}”
-            </p>
+            <p className="mt-1 rounded bg-slate-50 p-2 text-sm text-slate-700 italic">“{item.residentComment}”</p>
           ) : (
             <p className="mt-1 text-sm text-slate-500">No comment yet.</p>
           )}
-          <button
-            type="button"
-            onClick={onOpenResidentMode}
-            className="mt-2 min-h-11 w-full rounded-lg border border-brand font-semibold text-brand"
-          >
+          <button type="button" onClick={onOpenResidentMode} className="mt-2 min-h-11 w-full rounded-lg border border-brand font-semibold text-brand">
             {item.residentComment ? "Edit in Resident mode" : "Add resident comment"}
           </button>
         </div>
       )}
 
-      {/* collapse to summary chip; blocked while a chargeable item has no photo */}
       <button
         type="button"
         onClick={onDone}
