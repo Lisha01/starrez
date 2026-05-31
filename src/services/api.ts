@@ -249,6 +249,57 @@ export async function submitInspection(inspection: Inspection): Promise<Inspecti
   return saved;
 }
 
+export async function getInspection(id: string): Promise<Inspection | undefined> {
+  return db.inspections.get(id);
+}
+
+export async function getBaselineFor(roomId: string): Promise<Baseline | undefined> {
+  return db.baselines.get(roomId);
+}
+
+/** A confirmed move-in inspection becomes the room's baseline for future move-outs. */
+export async function saveBaselineFromInspection(inspection: Inspection): Promise<void> {
+  const items: Baseline["items"] = {};
+  for (const it of inspection.items) {
+    items[it.itemId] = {
+      status: it.status,
+      issueType: it.status === "issue" ? it.issueType : undefined,
+      severity: it.status === "issue" ? it.severity : undefined,
+      description: it.status === "issue" ? it.description : undefined,
+    };
+  }
+  await db.baselines.put({
+    roomId: inspection.roomId,
+    inspectionId: inspection.id,
+    date: inspection.confirmedAt ?? inspection.startedAt,
+    items,
+  });
+}
+
+export interface ComparisonData {
+  inspection: Inspection;
+  task: Task;
+  room: Room;
+  building: Building;
+  template: Template;
+  baseline: Baseline | null;
+}
+
+export async function getComparisonData(taskId: string): Promise<ComparisonData | null> {
+  const inspection = await db.inspections.where({ taskId }).first();
+  if (!inspection) return null;
+  const task = await db.tasks.get(taskId);
+  const room = await db.rooms.get(inspection.roomId);
+  if (!task || !room) return null;
+  const floor = await db.floors.get(room.floorId);
+  const building = floor ? await db.buildings.get(floor.buildingId) : undefined;
+  if (!building) return null;
+  const template = await db.templates.where({ type: inspection.type, roomType: room.roomType }).first();
+  if (!template) return null;
+  const baseline = (await db.baselines.get(room.id)) ?? null;
+  return { inspection, task, room, building, template, baseline };
+}
+
 export async function getVisibleInspections(user: User): Promise<Inspection[]> {
   const [floors, inspections] = await Promise.all([db.floors.toArray(), db.inspections.toArray()]);
   const out: Inspection[] = [];
@@ -257,6 +308,44 @@ export async function getVisibleInspections(user: User): Promise<Inspection[]> {
     if (bId && canSee(user, insp.raId, bId)) out.push(insp);
   }
   return out;
+}
+
+// --- end of shift ------------------------------------------------------------
+
+export interface ShiftTask {
+  task: Task;
+  roomNumber: string;
+}
+export interface ShiftInspection {
+  inspection: Inspection;
+  roomNumber: string;
+}
+export interface ShiftSummary {
+  completed: ShiftTask[];
+  skipped: ShiftTask[];
+  inaccessible: ShiftTask[];
+  remaining: number;
+  inspections: ShiftInspection[];
+}
+
+export async function getShiftSummary(user: User): Promise<ShiftSummary> {
+  const queue = await getQueue(user);
+  const numberByRoom = new Map(queue.map((q) => [q.room.id, q.room.number]));
+  const completed: ShiftTask[] = [];
+  const skipped: ShiftTask[] = [];
+  const inaccessible: ShiftTask[] = [];
+  let remaining = 0;
+  for (const q of queue) {
+    const st: ShiftTask = { task: q.task, roomNumber: q.room.number };
+    if (q.task.status === "complete") completed.push(st);
+    else if (q.task.status === "skipped") skipped.push(st);
+    else if (q.task.status === "could_not_access") inaccessible.push(st);
+    else remaining += 1;
+  }
+  const inspections = (await getVisibleInspections(user))
+    .filter((i) => i.submitStatus === "submitted")
+    .map((i) => ({ inspection: i, roomNumber: numberByRoom.get(i.roomId) ?? "—" }));
+  return { completed, skipped, inaccessible, remaining, inspections };
 }
 
 // --- sync (offline queue) ----------------------------------------------------
