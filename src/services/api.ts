@@ -148,13 +148,15 @@ export async function getQueue(user: User, buildingId?: string): Promise<QueueTa
   return items.sort((a, b) => a.task.routeOrder - b.task.routeOrder);
 }
 
-/** The next actionable task: in_progress first, else earliest not_started in route order. */
+/**
+ * The next actionable task — the earliest unfinished task in walking order, so
+ * Continue always tracks the top of the visible list (an in-progress room at
+ * the top is resumed; otherwise the first not-started room is next).
+ */
 export async function getContinueTask(user: User, buildingId?: string): Promise<QueueTask | null> {
   const queue = await getQueue(user, buildingId);
   return (
-    queue.find((q) => q.task.status === "in_progress") ??
-    queue.find((q) => q.task.status === "not_started") ??
-    null
+    queue.find((q) => q.task.status === "not_started" || q.task.status === "in_progress") ?? null
   );
 }
 

@@ -265,7 +265,9 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
     );
   }
 
+  const inProgress = q.task.status === "in_progress";
   const detail = [`Stop ${q.task.routeOrder}`];
+  if (inProgress) detail.push("in progress");
   if (q.task.flags.baselineReady && q.task.type === "move_out") detail.push("baseline ready");
 
   return (
@@ -273,7 +275,7 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Room ${q.room.number}, ${t.word}${recurring ? ", recurring" : ""}, stop ${q.task.routeOrder}, open`}
+        aria-label={`Room ${q.room.number}, ${t.word}${inProgress ? ", in progress" : ""}${recurring ? ", recurring" : ""}, stop ${q.task.routeOrder}, open`}
         className="flex w-full items-stretch gap-3 px-4 py-3.5 text-left hover:bg-brand-50"
       >
         <AccentBar type={q.task.type} />
