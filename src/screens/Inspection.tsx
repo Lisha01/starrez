@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { usePageChrome } from "@/hooks/usePageChrome";
-import { validateItem, hasIssueData } from "@/lib/validation";
+import { hasIssueData } from "@/lib/validation";
 import { TYPE_LABEL, SEVERITY_LABEL, RESPONSIBILITY_LABEL } from "@/lib/labels";
 import * as api from "@/services/api";
 import type { InspectionItem, ItemStatus, TemplateItem } from "@/types";
@@ -11,7 +11,7 @@ import ItemEditor from "@/components/ItemEditor";
 import Modal from "@/components/Modal";
 import { RecurringBadge } from "@/components/badges";
 import { OriginTag } from "@/components/PriorIssue";
-import { ChevronDown, AlertIcon, CheckIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
 
 const BASELINE_LABEL: Record<ItemStatus, string> = { good: "good", issue: "issue", na: "N/A" };
 
@@ -54,10 +54,6 @@ export default function Inspection() {
   const isMoveOut = ctx.task.type === "move_out";
   const baselineItems = ctx.baseline?.items ?? {};
   const priorByItem = new Map((ctx.prior?.flaggedItems ?? []).map((f) => [f.itemId, f]));
-  // Items whose problem pre-dates move-in → the property is responsible.
-  const preExistingIds = new Set<string>();
-  for (const f of ctx.prior?.flaggedItems ?? []) if (f.origin === "pre_existing") preExistingIds.add(f.itemId);
-  for (const [id, bl] of Object.entries(baselineItems)) if (bl.status === "issue") preExistingIds.add(id);
   const byId = new Map(draft.items.map((i) => [i.itemId, i]));
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
 
@@ -69,8 +65,9 @@ export default function Inspection() {
   }
   function applyStatus(id: string, next: ItemStatus) {
     if (next === "issue") {
-      // A re-flagged pre-existing problem defaults to the property's responsibility.
-      updateItem(id, preExistingIds.has(id) ? { status: "issue", responsibility: "property" } : { status: "issue" });
+      // Flagged items default to the property's responsibility / not chargeable;
+      // turning on "Chargeable to resident" in the editor flips responsibility.
+      updateItem(id, { status: "issue", responsibility: "property", chargeable: false });
       setExpanded((p) => new Set(p).add(id));
     } else { resetItem(id); if (next === "na") updateItem(id, { status: "na" }); collapse(id); }
   }
@@ -110,7 +107,6 @@ export default function Inspection() {
                 const item = byId.get(t.id) as InspectionItem;
                 const isIssue = item.status === "issue";
                 const isOpen = expanded.has(t.id);
-                const v = validateItem(item);
                 const chip = `${TYPE_LABEL[item.issueType]} · ${SEVERITY_LABEL[item.severity]}${item.chargeable ? " · Chargeable" : ""}`;
                 const baseState = isMoveOut ? (baselineItems[t.id]?.status ?? "good") : null;
                 const priorFlag = priorByItem.get(t.id);
@@ -121,12 +117,6 @@ export default function Inspection() {
                       <div className="mb-1 flex items-center gap-2">
                         <span className="font-semibold text-slate-900">{t.label}</span>
                         {priorFlag && <RecurringBadge />}
-                        {isIssue && (
-                          <button type="button" onClick={() => toggle(t.id)} aria-expanded={isOpen} className="ml-auto inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand hover:bg-brand-50">
-                            {isOpen ? "Collapse" : "Edit"}
-                            <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                          </button>
-                        )}
                       </div>
 
                       {/* move-in baseline state, with the exact pre-existing problem */}
@@ -155,16 +145,16 @@ export default function Inspection() {
                       )}
 
                       {isIssue && !isOpen && (
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggle(t.id)}
+                          aria-label={`Edit ${t.label} issue`}
+                          className="mb-2 flex flex-wrap items-center gap-2 text-left"
+                        >
                           <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{chip}</span>
                           {item.description && <span className="text-xs text-slate-500">{item.description}</span>}
-                          {!v.valid && (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-issue">
-                              <AlertIcon className="h-3.5 w-3.5" />
-                              Needs {v.missing.join(" and ")}
-                            </span>
-                          )}
-                        </div>
+                          <span className="text-xs font-semibold text-brand">Edit</span>
+                        </button>
                       )}
 
                       <StatusControl itemLabel={t.label} value={item.status} onChange={(s) => changeStatus(item, s)} />
@@ -177,7 +167,7 @@ export default function Inspection() {
                         residentPresent={draft.residentPresent}
                         onPatch={(patch) => updateItem(t.id, patch)}
                         onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${t.id}`)}
-                        onDone={() => collapse(t.id)}
+                        onSave={() => collapse(t.id)}
                       />
                     )}
                   </li>
