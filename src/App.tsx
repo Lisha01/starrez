@@ -9,6 +9,7 @@ import Queue from "@/screens/Queue";
 import BuildingPicker from "@/screens/BuildingPicker";
 import TaskContext from "@/screens/TaskContext";
 import Inspection from "@/screens/Inspection";
+import ResidentMode from "@/screens/ResidentMode";
 import * as api from "@/services/api";
 
 /** Landing: building picker when >1 building is assigned, else the queue. */
@@ -51,13 +52,13 @@ export default function App() {
         <Route path="/b/:buildingId" element={<Queue />} />
         <Route path="/task/:taskId" element={<TaskContext />} />
         <Route path="/task/:taskId/inspect" element={<Inspection />} />
-        <Route path="/task/:taskId/resident/:itemId" element={<Stub name="Resident mode" back="/" />} />
         <Route path="/task/:taskId/review" element={<Stub name="Review & sign" back="/" />} />
         <Route path="/task/:taskId/comparison" element={<Stub name="Comparison report" back="/" />} />
         <Route path="/end-of-shift" element={<Stub name="End of shift" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       {/* Resident mode is intentionally outside the Layout (constrained hand-off). */}
+      <Route path="/task/:taskId/resident/:itemId" element={<ResidentMode />} />
     </Routes>
   );
 }
