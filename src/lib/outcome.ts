@@ -10,7 +10,7 @@ export function computeOutcome(items: InspectionItem[]): Outcome {
   const issues = items.filter((i) => i.status === "issue");
 
   if (issues.some((i) => i.chargeable)) return "Pass with chargeable damage";
-  if (issues.some((i) => i.type === "maintenance")) return "Maintenance required";
+  if (issues.some((i) => i.issueType === "maintenance")) return "Maintenance required";
   if (issues.some((i) => i.itemId === CLEANLINESS_ITEM_ID)) return "Cleanliness fail";
   return "Pass";
 }
@@ -31,7 +31,7 @@ export function buildSummary(
   // Group by category phrase, preserving first-seen order.
   const groups = new Map<string, string[]>();
   for (const item of issues) {
-    const phrase = item.chargeable ? `chargeable ${item.type}` : item.type;
+    const phrase = item.chargeable ? `chargeable ${item.issueType}` : item.issueType;
     const text = item.description || labelOf(item.itemId);
     const list = groups.get(phrase);
     if (list) list.push(text);

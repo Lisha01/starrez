@@ -1,4 +1,14 @@
-import type { IssueType, Severity } from "@/types";
+import type { IssueType, Responsibility, Severity } from "@/types";
+
+export const RESPONSIBILITY_OPTIONS: { value: Responsibility; label: string }[] = [
+  { value: "resident", label: "Resident" },
+  { value: "property", label: "Property" },
+];
+
+export const RESPONSIBILITY_LABEL: Record<Responsibility, string> = {
+  resident: "Resident",
+  property: "Property",
+};
 
 export const TYPE_OPTIONS: { value: IssueType; label: string }[] = [
   { value: "damage", label: "Damage" },

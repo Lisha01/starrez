@@ -55,7 +55,13 @@ export default function ItemEditor({
   }
 
   function saveNewPhoto(dataUrl: string, caption: string, annotations: Annotation[]) {
-    const photo: Photo = { id: crypto.randomUUID(), imageDataUrl: dataUrl, caption, annotations };
+    const photo: Photo = {
+      id: crypto.randomUUID(),
+      imageDataUrl: dataUrl,
+      caption,
+      annotations,
+      timestamp: new Date().toISOString(),
+    };
     onPatch({ photos: [...item.photos, photo] });
     setMarkup(null);
   }
@@ -77,8 +83,8 @@ export default function ItemEditor({
         <Segmented
           label="Issue type"
           options={TYPE_OPTIONS}
-          value={item.type}
-          onChange={(type) => onPatch({ type })}
+          value={item.issueType}
+          onChange={(issueType) => onPatch({ issueType })}
         />
       </Field>
 
@@ -110,7 +116,7 @@ export default function ItemEditor({
           }`}
         >
           <option value="">Select a description…</option>
-          {template.cannedDescriptions.map((d) => (
+          {template.descriptions.map((d) => (
             <option key={d} value={d}>
               {d}
             </option>

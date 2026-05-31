@@ -1,16 +1,16 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useSession } from "@/store/useSession";
+import { usePageChrome } from "@/hooks/usePageChrome";
 import Layout from "@/components/Layout";
 import { Loading } from "@/components/States";
-import Today from "@/screens/Today";
-import Building from "@/screens/Building";
-import RoomContext from "@/screens/RoomContext";
-import Inspection from "@/screens/Inspection";
-import ResidentMode from "@/screens/ResidentMode";
-import Outcome from "@/screens/Outcome";
-import EndOfShift from "@/screens/EndOfShift";
-import Profile from "@/screens/Profile";
+import Queue from "@/screens/Queue";
+
+// Placeholder for screens built in later milestones.
+function Stub({ name, back }: { name: string; back?: string }) {
+  usePageChrome(name, { back: back ?? "/" });
+  return <p className="p-6 text-sm text-slate-500">Built in a later milestone.</p>;
+}
 
 export default function App() {
   const ready = useSession((s) => s.ready);
@@ -22,7 +22,7 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-full items-center justify-center">
+      <div className="flex h-full items-center justify-center">
         <Loading label="Starting StarRez Inspections…" />
       </div>
     );
@@ -31,21 +31,15 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Today />} />
-        <Route path="/building/:buildingId" element={<Building />} />
-        <Route path="/room/:roomId" element={<RoomContext />} />
-        <Route path="/room/:roomId/inspect" element={<Inspection />} />
-        <Route path="/room/:roomId/outcome" element={<Outcome />} />
-        <Route path="/end-of-shift" element={<EndOfShift />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/" element={<Queue />} />
+        <Route path="/task/:taskId" element={<Stub name="Task context" />} />
+        <Route path="/task/:taskId/inspect" element={<Stub name="Inspection" back="/" />} />
+        <Route path="/task/:taskId/review" element={<Stub name="Review & sign" back="/" />} />
+        <Route path="/task/:taskId/comparison" element={<Stub name="Comparison report" back="/" />} />
+        <Route path="/end-of-shift" element={<Stub name="End of shift" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-      {/* Resident mode is intentionally outside the Layout: no demo bar, no
-          role chrome, and no navigation to other rooms/residents (PRD §5.5). */}
-      <Route
-        path="/room/:roomId/resident/:itemId"
-        element={<ResidentMode />}
-      />
+      {/* Resident mode is intentionally outside the Layout (constrained hand-off). */}
     </Routes>
   );
 }

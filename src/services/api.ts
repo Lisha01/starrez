@@ -1,330 +1,285 @@
+import { db } from "@/db/schema";
+import { resetDemo as reseed, seedIfNeeded } from "@/db/seed";
 import type {
+  Baseline,
   Building,
-  Cycle,
   Floor,
   Inspection,
-  InspectionTemplate,
   PriorInspection,
   Resident,
   Room,
-  RoomStatus,
+  Task,
+  TaskStatus,
+  Template,
   User,
 } from "@/types";
-import { createSeedStore, SEED_VERSION, type DataStore } from "@/data/seed";
-import { clearStore, loadStore, saveStore } from "./db";
 
 /*
  * ============================================================================
- * MOCK BACKEND
+ * MOCK BACKEND over Dexie (IndexedDB)
  * ============================================================================
- * This module stands in for the StarRez backend. In production, every method
- * here is replaced by an authenticated StarRez API call, and the privacy /
- * role-scoping enforced below is enforced SERVER-SIDE (the client can never be
- * trusted to filter its own data). The in-memory store + IndexedDB persistence
- * exist only so the prototype is demoable and survives a reload.
+ * The local IndexedDB store is the source of truth on-device, which is what
+ * makes the app work fully offline. In production every function here is a real
+ * authenticated StarRez API call, and the role/privacy scoping below is
+ * enforced SERVER-SIDE — the client can never be trusted to filter its own
+ * data. Local *reads* are intentionally instant (that's the offline cache);
+ * only network-bound operations (submit, sync) simulate latency.
  * ----------------------------------------------------------------------------
  */
 
-let store: DataStore = createSeedStore();
-let loaded = false;
-
-// Simulated network latency so loading/optimistic states are demoable.
-function delay<T>(value: T, ms = 220): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
-}
-
-async function persist(): Promise<void> {
-  await saveStore(store);
-}
+const NET_LATENCY = 450;
+const wait = (ms = NET_LATENCY) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function init(): Promise<void> {
-  if (loaded) return;
-  const persisted = await loadStore();
-  // Use persisted data only if it matches the current seed version; otherwise
-  // reseed so stale demo data from an earlier build is discarded.
-  if (persisted && persisted.version === SEED_VERSION) {
-    store = persisted;
-  } else {
-    store = createSeedStore();
-    await persist();
-  }
-  loaded = true;
+  await seedIfNeeded();
 }
 
 export async function resetDemoData(): Promise<void> {
-  store = createSeedStore();
-  await clearStore();
-  await persist();
+  await reseed();
 }
 
-// --- access control helpers (the production server-side enforcement) ---------
+// --- access control (production = server-side) ------------------------------
 
-/** Building/area ids the user is allowed to read. */
-function accessibleBuildingIds(user: User): string[] {
-  if (user.role === "admin") return store.buildings.map((b) => b.id);
+function accessibleBuildingIds(user: User, buildings: Building[]): string[] {
+  if (user.role === "admin") return buildings.map((b) => b.id);
   return user.assignedAreaIds;
 }
 
-function buildingIdOfRoom(roomId: string): string | undefined {
-  const room = store.rooms.find((r) => r.id === roomId);
-  if (!room) return undefined;
-  return store.floors.find((f) => f.id === room.floorId)?.buildingId;
-}
-
-function assertCanAccessBuilding(user: User, buildingId: string): void {
-  if (!accessibleBuildingIds(user).includes(buildingId)) {
-    throw new Error("Not authorized for this area.");
-  }
-}
-
-/** Whether `user` may read inspection `insp` (privacy rule, PRD §3). */
-function canSeeInspection(user: User, insp: Inspection): boolean {
+/** Can this user read tasks/inspections owned by `raId` in `buildingId`? */
+function canSee(user: User, ownerRaId: string, buildingId: string): boolean {
   if (user.role === "admin") return true;
-  if (user.role === "ra") return insp.raId === user.id;
-  // supervisor: any inspection on a room within their assigned areas
-  const bId = buildingIdOfRoom(insp.roomId);
-  return bId !== undefined && user.assignedAreaIds.includes(bId);
+  if (user.role === "ra") return ownerRaId === user.id && user.assignedAreaIds.includes(buildingId);
+  return user.assignedAreaIds.includes(buildingId); // supervisor: whole area
 }
 
 // --- users -------------------------------------------------------------------
 
-export async function getUsers(): Promise<User[]> {
-  await init();
-  return delay(structuredClone(store.users));
+export async function listUsers(): Promise<User[]> {
+  return db.users.toArray();
 }
 
-export async function getUser(id: string): Promise<User | undefined> {
-  await init();
-  return delay(store.users.find((u) => u.id === id));
-}
-
-// --- cycle -------------------------------------------------------------------
-
-export async function getCurrentCycle(): Promise<Cycle> {
-  await init();
-  return delay(store.cycle);
-}
-
-// --- buildings (Today) -------------------------------------------------------
+// --- buildings ---------------------------------------------------------------
 
 export interface BuildingProgress {
   building: Building;
-  total: number; // rooms excluding skipped/inaccessible
+  total: number; // tasks excluding skipped/inaccessible
   complete: number;
+  remaining: number;
   skipped: number;
+  nearestDue: string | null;
 }
 
-export async function getAssignedBuildings(
-  user: User,
-): Promise<BuildingProgress[]> {
-  await init();
-  const ids = accessibleBuildingIds(user);
-  const result = store.buildings
-    .filter((b) => ids.includes(b.id))
-    .map((building) => {
-      const floorIds = store.floors
-        .filter((f) => f.buildingId === building.id)
-        .map((f) => f.id);
-      const rooms = store.rooms.filter((r) => floorIds.includes(r.floorId));
-      const skipped = rooms.filter((r) => r.status === "skipped").length;
-      const complete = rooms.filter((r) => r.status === "complete").length;
-      return {
-        building,
-        total: rooms.length - skipped,
-        complete,
-        skipped,
-      };
-    });
-  return delay(result);
+async function buildingIdOfRoom(roomId: string, floors: Floor[]): Promise<string | undefined> {
+  const room = await db.rooms.get(roomId);
+  if (!room) return undefined;
+  return floors.find((f) => f.id === room.floorId)?.buildingId;
 }
 
-// --- building detail (Building screen) --------------------------------------
-
-export interface FloorWithRooms {
-  floor: Floor;
-  rooms: Room[]; // sorted by routeOrder
-}
-
-export interface BuildingDetail {
-  building: Building;
-  floors: FloorWithRooms[];
-  /** roomId -> true when its last inspection flagged at least one item. */
-  recurringRoomIds: Set<string>;
-}
-
-export async function getBuildingDetail(
-  user: User,
-  buildingId: string,
-): Promise<BuildingDetail> {
-  await init();
-  assertCanAccessBuilding(user, buildingId);
-  const building = store.buildings.find((b) => b.id === buildingId);
-  if (!building) throw new Error("Building not found.");
-
-  const floors = store.floors
-    .filter((f) => f.buildingId === buildingId)
-    .map((floor) => ({
-      floor,
-      rooms: store.rooms
-        .filter((r) => r.floorId === floor.id)
-        .sort((a, b) => a.routeOrder - b.routeOrder),
-    }));
-
-  const recurringRoomIds = new Set(
-    store.priorInspections
-      .filter((p) => p.flaggedItemIds.length > 0)
-      .map((p) => p.roomId),
+/** Buildings the user has tasks in (RA) or oversees (supervisor/admin), with progress. */
+export async function getAssignedBuildings(user: User): Promise<BuildingProgress[]> {
+  const [buildings, floors, tasks, rooms] = await Promise.all([
+    db.buildings.toArray(),
+    db.floors.toArray(),
+    db.tasks.toArray(),
+    db.rooms.toArray(),
+  ]);
+  const ids = accessibleBuildingIds(user, buildings);
+  const roomBuilding = new Map(
+    rooms.map((r) => [r.id, floors.find((f) => f.id === r.floorId)?.buildingId]),
   );
 
-  return delay({ building, floors, recurringRoomIds });
+  return buildings
+    .filter((b) => ids.includes(b.id))
+    .map((building) => {
+      const ts = tasks.filter(
+        (t) => roomBuilding.get(t.roomId) === building.id && canSee(user, t.raId, building.id),
+      );
+      const skipped = ts.filter((t) => t.status === "skipped" || t.status === "could_not_access").length;
+      const complete = ts.filter((t) => t.status === "complete").length;
+      const dues = ts.map((t) => t.dueDate).sort();
+      return {
+        building,
+        total: ts.length - skipped,
+        complete,
+        remaining: ts.length - skipped - complete,
+        skipped,
+        nearestDue: dues[0] ?? null,
+      };
+    })
+    .filter((bp) => bp.total + bp.skipped > 0);
 }
 
-// --- room detail (Room context) ---------------------------------------------
+// --- queue -------------------------------------------------------------------
 
-export interface RoomDetail {
+export interface QueueTask {
+  task: Task;
   room: Room;
-  buildingId: string;
-  cycle: Cycle;
+  floor: Floor;
+  building: Building;
   resident: Resident | null;
-  template: InspectionTemplate;
+}
+
+/** The walking-order task queue, optionally scoped to one building. */
+export async function getQueue(user: User, buildingId?: string): Promise<QueueTask[]> {
+  const [buildings, floors, rooms, residents, tasks] = await Promise.all([
+    db.buildings.toArray(),
+    db.floors.toArray(),
+    db.rooms.toArray(),
+    db.residents.toArray(),
+    db.tasks.toArray(),
+  ]);
+  const floorById = new Map(floors.map((f) => [f.id, f]));
+  const roomById = new Map(rooms.map((r) => [r.id, r]));
+  const buildingById = new Map(buildings.map((b) => [b.id, b]));
+  const residentByRoom = new Map(residents.map((r) => [r.roomId, r]));
+
+  const items: QueueTask[] = [];
+  for (const task of tasks) {
+    const room = roomById.get(task.roomId);
+    if (!room) continue;
+    const floor = floorById.get(room.floorId);
+    if (!floor) continue;
+    if (buildingId && floor.buildingId !== buildingId) continue;
+    if (!canSee(user, task.raId, floor.buildingId)) continue;
+    const building = buildingById.get(floor.buildingId);
+    if (!building) continue;
+    items.push({ task, room, floor, building, resident: residentByRoom.get(room.id) ?? null });
+  }
+  return items.sort((a, b) => a.task.routeOrder - b.task.routeOrder);
+}
+
+/** The next actionable task: in_progress first, else earliest not_started in route order. */
+export async function getContinueTask(user: User, buildingId?: string): Promise<QueueTask | null> {
+  const queue = await getQueue(user, buildingId);
+  return (
+    queue.find((q) => q.task.status === "in_progress") ??
+    queue.find((q) => q.task.status === "not_started") ??
+    null
+  );
+}
+
+export async function getNextTask(
+  user: User,
+  afterRouteOrder: number,
+  buildingId: string,
+): Promise<QueueTask | null> {
+  const queue = await getQueue(user, buildingId);
+  return (
+    queue.find(
+      (q) =>
+        q.task.routeOrder > afterRouteOrder &&
+        (q.task.status === "not_started" || q.task.status === "in_progress"),
+    ) ?? null
+  );
+}
+
+// --- task context ------------------------------------------------------------
+
+export interface TaskContext {
+  task: Task;
+  room: Room;
+  floor: Floor;
+  building: Building;
+  resident: Resident | null;
+  template: Template;
+  baseline: Baseline | null;
   prior: PriorInspection | null;
 }
 
-export async function getRoomDetail(
-  user: User,
-  roomId: string,
-): Promise<RoomDetail> {
-  await init();
-  const bId = buildingIdOfRoom(roomId);
-  if (!bId) throw new Error("Room not found.");
-  assertCanAccessBuilding(user, bId);
-
-  const room = store.rooms.find((r) => r.id === roomId);
+export async function getTaskContext(user: User, taskId: string): Promise<TaskContext> {
+  const task = await db.tasks.get(taskId);
+  if (!task) throw new Error("Task not found.");
+  const room = await db.rooms.get(task.roomId);
   if (!room) throw new Error("Room not found.");
-  const resident = room.currentResidentId
-    ? (store.residents.find((r) => r.id === room.currentResidentId) ?? null)
-    : null;
-  const template = store.templates[0]; // one standard template in this prototype
-  const prior =
-    store.priorInspections.find((p) => p.roomId === roomId) ?? null;
+  const floor = await db.floors.get(room.floorId);
+  if (!floor) throw new Error("Floor not found.");
+  if (!canSee(user, task.raId, floor.buildingId)) throw new Error("Not authorized.");
+  const building = await db.buildings.get(floor.buildingId);
+  if (!building) throw new Error("Building not found.");
 
-  return delay({
-    room,
-    buildingId: bId,
-    cycle: store.cycle,
-    resident,
-    template,
-    prior,
-  });
+  const template = await db.templates
+    .where({ type: task.type, roomType: room.roomType })
+    .first();
+  if (!template) throw new Error("Template not found.");
+
+  const resident = room.currentResidentId ? (await db.residents.get(room.currentResidentId)) ?? null : null;
+  const baseline = (await db.baselines.get(room.id)) ?? null;
+  const prior = (await db.priorInspections.where({ roomId: room.id }).first()) ?? null;
+
+  return { task, room, floor, building, resident, template, baseline, prior };
 }
 
-/** Next not-yet-handled room in walking order after the given room. */
-export async function getNextRoom(
-  user: User,
-  roomId: string,
-): Promise<Room | null> {
-  await init();
-  const current = store.rooms.find((r) => r.id === roomId);
-  const buildingId = buildingIdOfRoom(roomId);
-  if (!current || !buildingId) return null;
-  assertCanAccessBuilding(user, buildingId);
-  const floorIds = store.floors
-    .filter((f) => f.buildingId === buildingId)
-    .map((f) => f.id);
-  const candidate = store.rooms
-    .filter(
-      (r) =>
-        floorIds.includes(r.floorId) &&
-        r.routeOrder > current.routeOrder &&
-        (r.status === "not_started" || r.status === "in_progress"),
-    )
-    .sort((a, b) => a.routeOrder - b.routeOrder)[0];
-  return delay(candidate ?? null);
+// --- drafts & inspections ----------------------------------------------------
+
+export async function getDraft(taskId: string): Promise<Inspection | undefined> {
+  return db.inspections.where({ taskId }).first();
 }
 
-export interface ShiftSummary {
-  completed: Room[];
-  skipped: Room[];
-  remaining: number;
+/** Auto-save / upsert an in-progress draft (offline-first; lives in IndexedDB). */
+export async function saveDraft(inspection: Inspection): Promise<void> {
+  await db.inspections.put(inspection);
 }
 
-/** End-of-shift aggregation across the user's accessible buildings (PRD §5.7). */
-export async function getShiftSummary(user: User): Promise<ShiftSummary> {
-  await init();
-  const buildingIds = accessibleBuildingIds(user);
-  const floorIds = store.floors
-    .filter((f) => buildingIds.includes(f.buildingId))
-    .map((f) => f.id);
-  const rooms = store.rooms.filter((r) => floorIds.includes(r.floorId));
-  return delay({
-    completed: rooms
-      .filter((r) => r.status === "complete")
-      .sort((a, b) => a.routeOrder - b.routeOrder),
-    skipped: rooms
-      .filter((r) => r.status === "skipped")
-      .sort((a, b) => a.routeOrder - b.routeOrder),
-    remaining: rooms.filter(
-      (r) => r.status === "not_started" || r.status === "in_progress",
-    ).length,
-  });
-}
-
-// --- writes ------------------------------------------------------------------
-
-export async function setRoomStatus(
-  roomId: string,
-  status: RoomStatus,
-  skipReason?: string,
-): Promise<Room> {
-  await init();
-  const room = store.rooms.find((r) => r.id === roomId);
-  if (!room) throw new Error("Room not found.");
-  room.status = status;
-  room.skipReason = status === "skipped" ? skipReason : undefined;
-  await persist();
-  return delay(structuredClone(room));
+export async function setTaskStatus(
+  taskId: string,
+  status: TaskStatus,
+  reason?: string,
+): Promise<void> {
+  await wait(150);
+  await db.tasks.update(taskId, { status, reason: status === "skipped" || status === "could_not_access" ? reason : undefined });
 }
 
 /**
- * Submit a confirmed inspection. The `online` flag simulates connectivity:
- * when false, the submission fails and the caller keeps the data to retry
- * (PRD §5.8). On success the inspection is stored and the room marked complete.
+ * Confirm an inspection. Saves it, marks the task complete, and queues it for
+ * sync. If online, callers should follow with syncPending() to flip it to
+ * Synced (PRD §8). Network-bound, so this simulates latency.
  */
-export async function submitInspection(
-  inspection: Inspection,
-  online: boolean,
-): Promise<Inspection> {
-  await init();
-  await delay(null, 350); // network round-trip
-
-  if (!online) {
-    const failed: Inspection = { ...inspection, submitStatus: "failed" };
-    throw Object.assign(new Error("Network unavailable."), {
-      inspection: failed,
-    });
-  }
-
-  const saved: Inspection = { ...inspection, submitStatus: "submitted" };
-  const existing = store.inspections.findIndex((i) => i.id === saved.id);
-  if (existing >= 0) store.inspections[existing] = saved;
-  else store.inspections.push(saved);
-
-  const room = store.rooms.find((r) => r.id === saved.roomId);
-  if (room) room.status = "complete";
-
-  await persist();
+export async function submitInspection(inspection: Inspection): Promise<Inspection> {
+  await wait();
+  const saved: Inspection = {
+    ...inspection,
+    submitStatus: "submitted",
+    syncStatus: "pending",
+    confirmedAt: inspection.confirmedAt ?? new Date().toISOString(),
+  };
+  await db.transaction("rw", [db.inspections, db.tasks], async () => {
+    await db.inspections.put(saved);
+    await db.tasks.update(saved.taskId, { status: "complete" });
+  });
   return saved;
 }
 
-// --- inspection reads (role-scoped) -----------------------------------------
+export async function getVisibleInspections(user: User): Promise<Inspection[]> {
+  const [floors, inspections] = await Promise.all([db.floors.toArray(), db.inspections.toArray()]);
+  const out: Inspection[] = [];
+  for (const insp of inspections) {
+    const bId = await buildingIdOfRoom(insp.roomId, floors);
+    if (bId && canSee(user, insp.raId, bId)) out.push(insp);
+  }
+  return out;
+}
 
-export async function getVisibleInspections(
-  user: User,
-): Promise<Inspection[]> {
-  await init();
-  return delay(
-    store.inspections
-      .filter((i) => canSeeInspection(user, i))
-      .map((i) => structuredClone(i)),
-  );
+// --- sync (offline queue) ----------------------------------------------------
+
+export interface SyncResult {
+  synced: number;
+  pending: number;
+  failed: number;
+}
+
+/** Push queued inspections to the "server". Offline → nothing happens. */
+export async function syncPending(online: boolean): Promise<SyncResult> {
+  const queued = await db.inspections
+    .where("syncStatus")
+    .anyOf("pending", "failed")
+    .and((i) => i.submitStatus === "submitted")
+    .toArray();
+  if (!online) return { synced: 0, pending: queued.length, failed: 0 };
+  await wait();
+  await db.transaction("rw", db.inspections, async () => {
+    for (const insp of queued) {
+      await db.inspections.update(insp.id, { syncStatus: "synced" });
+    }
+  });
+  return { synced: queued.length, pending: 0, failed: 0 };
 }

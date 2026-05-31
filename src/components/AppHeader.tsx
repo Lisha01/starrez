@@ -1,25 +1,25 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useChrome } from "@/store/useChrome";
 import { useSession } from "@/store/useSession";
 import { ArrowLeft } from "./icons";
 
-/** Initials for the RA avatar. */
 function initials(name: string): string {
-  return name
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
 /**
- * Material-style top app bar — settled at the top of the app. Shows a
- * contextual back arrow, the screen title, and the RA avatar (→ Profile).
- * Owns the page <h1> and moves focus to it on each title change (PRD §7).
+ * The working header: a contextual back control, the screen title + subtitle,
+ * an optional inline action (e.g. search), and a single account control. Owns
+ * the page <h1> and moves focus to it on each title change (PRD §10).
  */
-export default function TopAppBar() {
+export default function AppHeader({
+  onAccount,
+  action,
+}: {
+  onAccount: () => void;
+  action?: ReactNode;
+}) {
   const navigate = useNavigate();
   const { title, subtitle, back } = useChrome();
   const currentUser = useSession((s) => s.currentUser);
@@ -31,7 +31,7 @@ export default function TopAppBar() {
 
   return (
     <header className="flex min-h-16 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-1.5 py-2">
-      {back ? (
+      {back && (
         <button
           type="button"
           onClick={() => navigate(back)}
@@ -40,33 +40,19 @@ export default function TopAppBar() {
         >
           <ArrowLeft />
         </button>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="ml-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white"
-        >
-          SR
-        </span>
       )}
-
-      <div className="min-w-0 flex-1 px-1">
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="truncate text-xl font-semibold text-slate-900 outline-none"
-        >
+      <div className={`min-w-0 flex-1 ${back ? "px-1" : "px-2.5"}`}>
+        <h1 ref={headingRef} tabIndex={-1} className="truncate text-xl font-semibold text-slate-900 outline-none">
           {title}
         </h1>
-        {subtitle && (
-          <p className="text-xs leading-tight text-slate-500">{subtitle}</p>
-        )}
+        {subtitle && <p className="truncate text-xs text-slate-500">{subtitle}</p>}
       </div>
-
+      {action}
       {currentUser && (
         <button
           type="button"
-          onClick={() => navigate("/profile")}
-          aria-label={`${currentUser.name} — open profile`}
+          onClick={onAccount}
+          aria-label={`${currentUser.name} — account and demo controls`}
           className="mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand hover:bg-brand-50/80"
         >
           {initials(currentUser.name)}

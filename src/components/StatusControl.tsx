@@ -9,10 +9,10 @@ const OPTIONS: {
   selected: string;
 }[] = [
   {
-    value: "ok",
-    label: "OK",
+    value: "good",
+    label: "Good",
     Icon: CheckIcon,
-    // Calm resting state: soft tint + outline, not a saturated fill (P3.14).
+    // Calm resting state: soft tint + outline, not a saturated fill.
     selected: "border-2 border-ok bg-green-50 text-green-800",
   },
   {

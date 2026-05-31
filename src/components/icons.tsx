@@ -112,3 +112,29 @@ export const PlayIcon = ({ className }: IconProps) => (
     <path d="M6 4l14 8-14 8z" />
   </svg>
 );
+
+export const SearchIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
+
+export const WifiIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M5 12.9a10 10 0 0 1 14 0M2 8.8a15 15 0 0 1 20 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01" />
+  </svg>
+);
+
+export const SyncIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-7.5-4M3 12a9 9 0 0 1 9-9 9 9 0 0 1 7.5 4" />
+    <path d="M21 3v5h-5M3 21v-5h5" />
+  </svg>
+);
+
+export const CloseIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);

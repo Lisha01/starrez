@@ -1,5 +1,5 @@
-// Domain model for the StarRez Mobile Inspections prototype.
-// Mirrors the data model in the build spec. Strict types, no `any`.
+// Domain model for the StarRez Mobile Inspections prototype (v2, task-queue).
+// Strict types, no `any`.
 
 export type Role = "ra" | "supervisor" | "admin";
 
@@ -15,38 +15,20 @@ export interface Building {
   name: string;
 }
 
-/** The active inspection cycle (move-in / move-out / routine). */
-export interface Cycle {
-  id: string;
-  name: string; // e.g. "Move-out — May 2026"
-  type: string; // e.g. "Move-out"
-  dueDate: string; // ISO date
-}
-
 export interface Floor {
   id: string;
   buildingId: string;
   label: string;
 }
 
-export type RoomStatus =
-  | "not_started"
-  | "in_progress"
-  | "complete"
-  | "skipped";
-
 export interface Room {
   id: string;
   floorId: string;
   number: string;
-  /** Room type, e.g. "Standard single". */
-  type: string;
   /** Walking-route order within the building; deliberately != room number. */
   routeOrder: number;
-  status: RoomStatus;
+  roomType: string; // e.g. "standard_single"
   currentResidentId: string | null;
-  /** Reason captured when a room is skipped / could not be accessed. */
-  skipReason?: string;
 }
 
 export interface Resident {
@@ -55,30 +37,61 @@ export interface Resident {
   roomId: string;
 }
 
+// --- Templates (type × room type) -------------------------------------------
+
 export interface TemplateItem {
   id: string;
   label: string;
-  cannedDescriptions: string[];
+  descriptions: string[]; // shared description library for this fixture
 }
 
-export interface InspectionTemplate {
+export interface TemplateSection {
   id: string;
-  name: string;
+  label: string;
   items: TemplateItem[];
 }
 
-export interface PriorInspection {
+export type TaskType = "move_in" | "move_out" | "routine";
+
+export interface Template {
   id: string;
-  roomId: string;
-  date: string; // ISO date
-  outcome: Outcome;
-  flaggedItemIds: string[];
+  type: TaskType;
+  roomType: string;
+  sections: TemplateSection[];
 }
 
-// --- Inspection (the thing the RA produces) ---
+// --- Tasks (the unit of work) -----------------------------------------------
 
-export type ItemStatus = "ok" | "issue" | "na";
+export type TaskStatus =
+  | "not_started"
+  | "in_progress"
+  | "complete"
+  | "skipped"
+  | "could_not_access";
+
+export interface TaskFlags {
+  recurring: boolean;
+  baselineReady: boolean;
+}
+
+export interface Task {
+  id: string;
+  roomId: string;
+  raId: string;
+  type: TaskType;
+  status: TaskStatus;
+  dueDate: string; // ISO date
+  routeOrder: number;
+  flags: TaskFlags;
+  /** Reason captured when skipped / could not access. */
+  reason?: string;
+}
+
+// --- Inspections (what the RA produces) -------------------------------------
+
+export type ItemStatus = "good" | "issue" | "na";
 export type IssueType = "damage" | "maintenance" | "cleanliness";
+export type Responsibility = "resident" | "property";
 export type Severity = "minor" | "moderate" | "severe";
 
 export type AnnotationKind = "draw" | "marker";
@@ -87,7 +100,7 @@ export interface Annotation {
   kind: AnnotationKind;
   /** Normalised 0..1 coordinates so annotations scale with the image. */
   points: { x: number; y: number }[];
-  label?: string; // text shown for marker annotations / a11y list
+  label?: string;
 }
 
 export interface Photo {
@@ -95,18 +108,22 @@ export interface Photo {
   imageDataUrl: string;
   caption: string;
   annotations: Annotation[];
+  timestamp: string; // ISO — defensibility
 }
 
 export interface InspectionItem {
   itemId: string; // -> TemplateItem.id
   status: ItemStatus;
-  type: IssueType;
+  issueType: IssueType;
+  responsibility: Responsibility;
   severity: Severity;
   chargeable: boolean;
-  description: string; // chosen from cannedDescriptions
-  detail: string; // optional free text
+  description: string;
+  detail: string;
   photos: Photo[];
   residentComment: string;
+  /** Confirmed routing on the review screen. */
+  routedTo: "charge" | "work_order" | null;
 }
 
 export type Outcome =
@@ -116,17 +133,52 @@ export type Outcome =
   | "Cleanliness fail";
 
 export type ResidentAck = "agreed" | "disagreed" | "not_present";
-
 export type SubmitStatus = "pending" | "submitted" | "failed";
+export type SyncStatus = "synced" | "pending" | "failed";
 
 export interface Inspection {
   id: string;
+  taskId: string;
   roomId: string;
   raId: string;
-  startedAt: string; // ISO
+  type: TaskType;
+  startedAt: string;
   residentPresent: boolean;
   items: InspectionItem[];
   outcome: Outcome;
   residentAck: ResidentAck;
   submitStatus: SubmitStatus;
+  syncStatus: SyncStatus;
+  /** Set once confirmed/submitted. */
+  confirmedAt?: string;
+}
+
+/**
+ * A stored move-in inspection per room, used for inline baseline state on a
+ * move-out and for the comparison report. Holds the item states captured at
+ * move-in.
+ */
+export interface Baseline {
+  roomId: string;
+  inspectionId: string;
+  date: string;
+  /** itemId -> the state recorded at move-in. */
+  items: Record<string, BaselineItem>;
+}
+
+export interface BaselineItem {
+  status: ItemStatus;
+  issueType?: IssueType;
+  severity?: Severity;
+  description?: string;
+}
+
+/** A prior (non-baseline) inspection summary used for "last inspection" context. */
+export interface PriorInspection {
+  id: string;
+  roomId: string;
+  date: string;
+  type: TaskType;
+  outcome: Outcome;
+  flaggedItemIds: string[];
 }
