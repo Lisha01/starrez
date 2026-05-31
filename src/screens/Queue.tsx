@@ -8,21 +8,9 @@ import * as api from "@/services/api";
 import type { QueueTask } from "@/services/api";
 import type { TaskType } from "@/types";
 import { Loading } from "@/components/States";
-import { RecurringBadge } from "@/components/badges";
+import { RecurringBadge, TypeLabel, AccentBar, TYPE_STYLE } from "@/components/badges";
 import Modal from "@/components/Modal";
 import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon, FilterIcon } from "@/components/icons";
-
-/**
- * Type styling for a queue row: a coloured text label (the accessible source
- * of truth) reinforced by a decorative left accent bar. Colour is never the
- * only cue — the word "Move-out"/"Move-in"/"Routine" always shows, and the row
- * aria-label includes the type in words.
- */
-const TYPE: Record<TaskType, { label: string; word: string; text: string; bar: string }> = {
-  move_out: { label: "Move-out", word: "move-out", text: "text-purple-700", bar: "bg-purple-500" },
-  move_in: { label: "Move-in", word: "move-in", text: "text-teal-700", bar: "bg-teal-600" },
-  routine: { label: "Routine", word: "routine", text: "text-slate-600", bar: "bg-slate-400" },
-};
 
 const FILTER_GROUPS: { title: string; chips: { key: string; label: string }[] }[] = [
   { title: "Status", chips: [{ key: "remaining", label: "Remaining" }, { key: "skipped", label: "Skipped" }] },
@@ -251,7 +239,7 @@ export default function Queue() {
 }
 
 function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
-  const t = TYPE[q.task.type];
+  const t = TYPE_STYLE[q.task.type];
   const recurring = q.task.flags.recurring;
 
   // Completed tasks collapse to a compact, muted single line.
@@ -264,7 +252,7 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
           aria-label={`Room ${q.room.number}, ${t.word}, complete, open`}
           className="flex w-full items-stretch gap-3 px-4 py-3 text-left hover:bg-slate-50"
         >
-          <span aria-hidden="true" className="w-[3px] shrink-0 self-stretch rounded-full bg-slate-300" />
+          <AccentBar type={q.task.type} muted />
           <span className="flex min-w-0 flex-1 items-center gap-2 text-slate-500">
             <span className="font-medium">Room {q.room.number}</span>
             <span className="text-sm font-medium">{t.label}</span>
@@ -288,11 +276,11 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
         aria-label={`Room ${q.room.number}, ${t.word}${recurring ? ", recurring" : ""}, stop ${q.task.routeOrder}, open`}
         className="flex w-full items-stretch gap-3 px-4 py-3.5 text-left hover:bg-brand-50"
       >
-        <span aria-hidden="true" className={`w-[3px] shrink-0 self-stretch rounded-full ${t.bar}`} />
+        <AccentBar type={q.task.type} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-bold text-slate-900">Room {q.room.number}</span>
-            <span className={`text-sm font-semibold ${t.text}`}>{t.label}</span>
+            <TypeLabel type={q.task.type} />
             {recurring && <RecurringBadge />}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">{detail.join(" · ")}</p>

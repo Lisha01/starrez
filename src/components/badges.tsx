@@ -43,6 +43,27 @@ export function TypeTag({ type }: { type: TaskType }) {
 
 export const typeLabel = (type: TaskType): string => TYPE_META[type].label;
 
+/**
+ * Quiet "accent" treatment for list rows (queue + end of shift): a coloured
+ * left accent bar reinforcing a coloured text label. The label is the
+ * accessible source of truth; colour is never the only cue. Verified AA on
+ * white: purple-700 6.98:1, teal-700 5.47:1, slate-600 7.58:1.
+ */
+export const TYPE_STYLE: Record<TaskType, { label: string; word: string; text: string; bar: string }> = {
+  move_out: { label: "Move-out", word: "move-out", text: "text-purple-700", bar: "bg-purple-500" },
+  move_in: { label: "Move-in", word: "move-in", text: "text-teal-700", bar: "bg-teal-600" },
+  routine: { label: "Routine", word: "routine", text: "text-slate-600", bar: "bg-slate-400" },
+};
+
+export function TypeLabel({ type }: { type: TaskType }) {
+  return <span className={`text-sm font-semibold ${TYPE_STYLE[type].text}`}>{TYPE_STYLE[type].label}</span>;
+}
+
+/** A decorative left accent bar in the type colour (height of the row content). */
+export function AccentBar({ type, muted = false }: { type: TaskType; muted?: boolean }) {
+  return <span aria-hidden="true" className={`w-[3px] shrink-0 self-stretch rounded-full ${muted ? "bg-slate-300" : TYPE_STYLE[type].bar}`} />;
+}
+
 // --- flags ------------------------------------------------------------------
 
 export function RecurringBadge({ className = "" }: { className?: string }) {

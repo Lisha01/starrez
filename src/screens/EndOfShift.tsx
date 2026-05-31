@@ -3,8 +3,15 @@ import { useSession } from "@/store/useSession";
 import { usePageChrome } from "@/hooks/usePageChrome";
 import * as api from "@/services/api";
 import { Loading, ErrorState } from "@/components/States";
-import { TypeTag, SyncBadge } from "@/components/badges";
+import { SyncBadge, TypeLabel, AccentBar } from "@/components/badges";
 import { CheckIcon, SkipIcon, SyncIcon } from "@/components/icons";
+import type { TaskType } from "@/types";
+
+const greenCheck = (
+  <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-green-600">
+    <CheckIcon className="h-3.5 w-3.5 text-white" />
+  </span>
+);
 
 export default function EndOfShift() {
   const currentUser = useSession((s) => s.currentUser);
@@ -51,13 +58,12 @@ export default function EndOfShift() {
         ) : (
           <ul className="space-y-2">
             {summary.inspections.map(({ inspection, roomNumber }) => (
-              <li key={inspection.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
-                <span className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-900">Room {roomNumber}</span>
-                  <TypeTag type={inspection.type} />
-                </span>
-                <SyncBadge status={inspection.syncStatus} />
-              </li>
+              <TaskLine
+                key={inspection.id}
+                type={inspection.type}
+                roomNumber={roomNumber}
+                right={<SyncBadge status={inspection.syncStatus} />}
+              />
             ))}
           </ul>
         )}
@@ -68,13 +74,21 @@ export default function EndOfShift() {
 
       <Section title="Completed" icon={<CheckIcon className="h-4 w-4 text-green-800" />}>
         {summary.completed.length === 0 ? <Empty text="No tasks completed yet." /> : (
-          <List rows={summary.completed.map((s) => ({ id: s.task.id, primary: `Room ${s.roomNumber}`, type: s.task.type }))} />
+          <ul className="space-y-2">
+            {summary.completed.map((s) => (
+              <TaskLine key={s.task.id} type={s.task.type} roomNumber={s.roomNumber} right={greenCheck} />
+            ))}
+          </ul>
         )}
       </Section>
 
       <Section title="Skipped / inaccessible" icon={<SkipIcon className="h-4 w-4 text-slate-700" />}>
         {summary.skipped.length + summary.inaccessible.length === 0 ? <Empty text="None." /> : (
-          <List rows={[...summary.skipped, ...summary.inaccessible].map((s) => ({ id: s.task.id, primary: `Room ${s.roomNumber}`, type: s.task.type, secondary: s.task.reason || "No reason given" }))} />
+          <ul className="space-y-2">
+            {[...summary.skipped, ...summary.inaccessible].map((s) => (
+              <TaskLine key={s.task.id} type={s.task.type} roomNumber={s.roomNumber} secondary={s.task.reason || "No reason given"} />
+            ))}
+          </ul>
         )}
       </Section>
     </div>
@@ -100,18 +114,30 @@ function Section({ title, icon, children }: { title: string; icon: React.ReactNo
 function Empty({ text }: { text: string }) {
   return <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">{text}</p>;
 }
-function List({ rows }: { rows: { id: string; primary: string; type: "move_in" | "move_out" | "routine"; secondary?: string }[] }) {
+
+/** Shared list row: type accent bar + label + quiet secondary line + right slot. */
+function TaskLine({
+  type,
+  roomNumber,
+  secondary,
+  right,
+}: {
+  type: TaskType;
+  roomNumber: string;
+  secondary?: string;
+  right?: React.ReactNode;
+}) {
   return (
-    <ul className="space-y-2">
-      {rows.map((r) => (
-        <li key={r.id} className="rounded-lg border border-slate-200 p-3">
-          <span className="flex items-center gap-2">
-            <span className="font-semibold text-slate-900">{r.primary}</span>
-            <TypeTag type={r.type} />
-          </span>
-          {r.secondary && <p className="mt-0.5 text-sm text-slate-500">{r.secondary}</p>}
-        </li>
-      ))}
-    </ul>
+    <li className="flex items-stretch gap-3 rounded-lg border border-slate-200 p-3">
+      <AccentBar type={type} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-semibold text-slate-900">Room {roomNumber}</span>
+          <TypeLabel type={type} />
+        </div>
+        {secondary && <p className="mt-0.5 text-xs text-slate-500">{secondary}</p>}
+      </div>
+      {right && <div className="shrink-0 self-center">{right}</div>}
+    </li>
   );
 }
