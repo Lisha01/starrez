@@ -138,3 +138,9 @@ export const CloseIcon = ({ className }: IconProps) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
+
+export const FilterIcon = ({ className }: IconProps) => (
+  <svg {...base(className)}>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </svg>
+);

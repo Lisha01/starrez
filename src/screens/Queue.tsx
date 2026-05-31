@@ -8,16 +8,26 @@ import * as api from "@/services/api";
 import type { QueueTask } from "@/services/api";
 import type { TaskType } from "@/types";
 import { Loading } from "@/components/States";
-import { TaskStatusBadge, TypeTag, RecurringBadge, BaselineReadyBadge } from "@/components/badges";
-import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon } from "@/components/icons";
+import { RecurringBadge } from "@/components/badges";
+import Modal from "@/components/Modal";
+import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon, FilterIcon } from "@/components/icons";
 
-const CHIPS: { key: string; label: string }[] = [
-  { key: "remaining", label: "Remaining" },
-  { key: "skipped", label: "Skipped" },
-  { key: "move_in", label: "Move-in" },
-  { key: "move_out", label: "Move-out" },
-  { key: "routine", label: "Routine" },
-  { key: "recurring", label: "Recurring" },
+/**
+ * Type styling for a queue row: a coloured text label (the accessible source
+ * of truth) reinforced by a decorative left accent bar. Colour is never the
+ * only cue — the word "Move-out"/"Move-in"/"Routine" always shows, and the row
+ * aria-label includes the type in words.
+ */
+const TYPE: Record<TaskType, { label: string; word: string; text: string; bar: string }> = {
+  move_out: { label: "Move-out", word: "move-out", text: "text-purple-700", bar: "bg-purple-500" },
+  move_in: { label: "Move-in", word: "move-in", text: "text-teal-700", bar: "bg-teal-600" },
+  routine: { label: "Routine", word: "routine", text: "text-slate-600", bar: "bg-slate-400" },
+};
+
+const FILTER_GROUPS: { title: string; chips: { key: string; label: string }[] }[] = [
+  { title: "Status", chips: [{ key: "remaining", label: "Remaining" }, { key: "skipped", label: "Skipped" }] },
+  { title: "Type", chips: [{ key: "move_in", label: "Move-in" }, { key: "move_out", label: "Move-out" }, { key: "routine", label: "Routine" }] },
+  { title: "Flag", chips: [{ key: "recurring", label: "Recurring" }] },
 ];
 
 export default function Queue() {
@@ -26,6 +36,7 @@ export default function Queue() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [active, setActive] = useState<Set<string>>(new Set());
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const buildings = useLiveQuery(
     () => (currentUser ? api.getAssignedBuildings(currentUser) : Promise.resolve([])),
@@ -108,45 +119,41 @@ export default function Queue() {
           </button>
         )}
 
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search room or resident"
-            aria-label="Search room or resident"
-            className="min-h-11 w-full rounded-lg border border-slate-300 pl-10 pr-9 text-sm"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-100"
-            >
-              <CloseIcon className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filter tasks">
-          {CHIPS.map(({ key, label }) => {
-            const on = active.has(key);
-            return (
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search room or resident"
+              aria-label="Search room or resident"
+              className="min-h-11 w-full rounded-lg border border-slate-300 pl-10 pr-9 text-sm"
+            />
+            {search && (
               <button
-                key={key}
                 type="button"
-                aria-pressed={on}
-                onClick={() => toggleChip(key)}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
-                  on ? "border-brand bg-brand text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"
-                }`}
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-500 hover:bg-slate-100"
               >
-                {label}
+                <CloseIcon className="h-4 w-4" />
               </button>
-            );
-          })}
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setFilterOpen(true)}
+            aria-label={`Filter tasks${active.size ? ` (${active.size} active)` : ""}`}
+            className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+          >
+            <FilterIcon className="h-5 w-5" />
+            {active.size > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">
+                {active.size}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -167,9 +174,9 @@ export default function Queue() {
           const done = f.tasks.filter((t) => t.task.status === "complete").length;
           return (
             <section key={f.label}>
-              <h3 className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-                <span className="text-sm font-bold text-slate-700">{f.label}</span>
-                <span className="text-xs font-medium text-slate-600">{done} of {f.tasks.length}</span>
+              <h3 className="sticky top-0 z-10 flex items-center justify-between bg-slate-50 px-4 py-2 text-slate-500">
+                <span className="text-xs font-semibold tracking-wide uppercase">{f.label}</span>
+                <span className="text-xs font-medium">{done} of {f.tasks.length}</span>
               </h3>
               <ul className="divide-y divide-slate-100">
                 {f.tasks.map((q) => (
@@ -193,57 +200,104 @@ export default function Queue() {
           </button>
         </div>
       )}
+
+      {/* filter sheet */}
+      <Modal open={filterOpen} title="Filter tasks" onClose={() => setFilterOpen(false)}>
+        <div className="space-y-4">
+          {FILTER_GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="mb-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">{group.title}</p>
+              <div className="flex flex-wrap gap-2">
+                {group.chips.map(({ key, label }) => {
+                  const on = active.has(key);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleChip(key)}
+                      className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${
+                        on ? "border-brand bg-brand text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              disabled={active.size === 0}
+              onClick={() => setActive(new Set())}
+              className="min-h-11 flex-1 rounded-lg border border-slate-300 font-semibold text-slate-700 disabled:opacity-40"
+            >
+              Clear all
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(false)}
+              className="min-h-11 flex-1 rounded-lg bg-brand font-semibold text-white"
+            >
+              Show results
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
 
 function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
-  const ariaLabel = `Room ${q.room.number}, ${q.task.type.replace("_", "-")}, ${q.task.status.replace(/_/g, " ")}, open`;
+  const t = TYPE[q.task.type];
+  const recurring = q.task.flags.recurring;
 
-  // Completed tasks collapse to a compact one-line row.
+  // Completed tasks collapse to a compact, muted single line.
   if (q.task.status === "complete") {
     return (
       <li>
         <button
           type="button"
           onClick={onOpen}
-          aria-label={ariaLabel}
-          className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-slate-50"
+          aria-label={`Room ${q.room.number}, ${t.word}, complete, open`}
+          className="flex w-full items-stretch gap-3 px-4 py-3 text-left hover:bg-slate-50"
         >
-          <span className="font-semibold text-slate-900">Room {q.room.number}</span>
-          <TypeTag type={q.task.type} />
-          <span className="text-xs text-slate-500">Stop {q.task.routeOrder}</span>
-          <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-green-800">
-            <CheckIcon className="h-3.5 w-3.5" />
-            Complete
+          <span aria-hidden="true" className="w-[3px] shrink-0 self-stretch rounded-full bg-slate-300" />
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-slate-500">
+            <span className="font-medium">Room {q.room.number}</span>
+            <span className="text-sm font-medium">{t.label}</span>
           </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-full bg-green-600">
+            <CheckIcon className="h-3.5 w-3.5 text-white" />
+          </span>
         </button>
       </li>
     );
   }
+
+  const detail = [`Stop ${q.task.routeOrder}`];
+  if (q.task.flags.baselineReady && q.task.type === "move_out") detail.push("baseline ready");
 
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        aria-label={ariaLabel}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand-50"
+        aria-label={`Room ${q.room.number}, ${t.word}${recurring ? ", recurring" : ""}, stop ${q.task.routeOrder}, open`}
+        className="flex w-full items-stretch gap-3 px-4 py-3.5 text-left hover:bg-brand-50"
       >
+        <span aria-hidden="true" className={`w-[3px] shrink-0 self-stretch rounded-full ${t.bar}`} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-bold text-slate-900">Room {q.room.number}</span>
-            <TypeTag type={q.task.type} />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-bold text-slate-900">Room {q.room.number}</span>
+            <span className={`text-sm font-semibold ${t.text}`}>{t.label}</span>
+            {recurring && <RecurringBadge />}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">Stop {q.task.routeOrder}</span>
-            <TaskStatusBadge status={q.task.status} />
-            {q.task.flags.recurring && <RecurringBadge />}
-            {q.task.flags.baselineReady && q.task.type === "move_out" && <BaselineReadyBadge />}
-          </div>
+          <p className="mt-0.5 text-xs text-slate-500">{detail.join(" · ")}</p>
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+        <ChevronRight className="h-5 w-5 shrink-0 self-center text-slate-400" />
       </button>
     </li>
   );
