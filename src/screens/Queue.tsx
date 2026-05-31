@@ -9,7 +9,7 @@ import type { QueueTask } from "@/services/api";
 import type { TaskType } from "@/types";
 import { Loading } from "@/components/States";
 import { TaskStatusBadge, TypeTag, RecurringBadge, BaselineReadyBadge } from "@/components/badges";
-import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon } from "@/components/icons";
+import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon } from "@/components/icons";
 
 const CHIPS: { key: string; label: string }[] = [
   { key: "remaining", label: "Remaining" },
@@ -179,6 +179,19 @@ export default function Queue() {
             </section>
           );
         })
+      )}
+
+      {!searching && queue.length > 0 && (
+        <div className="p-4">
+          <button
+            type="button"
+            onClick={() => navigate("/end-of-shift")}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <ClipboardIcon className="h-5 w-5" />
+            Finish shift
+          </button>
+        </div>
       )}
     </div>
   );
