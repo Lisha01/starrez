@@ -324,6 +324,8 @@ export interface ShiftTask {
 export interface ShiftInspection {
   inspection: Inspection;
   roomNumber: string;
+  /** Audit attribution — who performed the inspection. */
+  raName: string;
 }
 export interface ShiftSummary {
   completed: ShiftTask[];
@@ -347,9 +349,15 @@ export async function getShiftSummary(user: User): Promise<ShiftSummary> {
     else if (q.task.status === "could_not_access") inaccessible.push(st);
     else remaining += 1;
   }
+  const users = await db.users.toArray();
+  const nameByRa = new Map(users.map((u) => [u.id, u.name]));
   const inspections = (await getVisibleInspections(user))
     .filter((i) => i.submitStatus === "submitted")
-    .map((i) => ({ inspection: i, roomNumber: numberByRoom.get(i.roomId) ?? "—" }));
+    .map((i) => ({
+      inspection: i,
+      roomNumber: numberByRoom.get(i.roomId) ?? "—",
+      raName: nameByRa.get(i.raId) ?? "Unknown RA",
+    }));
   return { completed, skipped, inaccessible, remaining, inspections };
 }
 

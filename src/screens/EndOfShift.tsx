@@ -57,11 +57,12 @@ export default function EndOfShift() {
           <Empty text="Nothing captured yet." />
         ) : (
           <ul className="space-y-2">
-            {summary.inspections.map(({ inspection, roomNumber }) => (
+            {summary.inspections.map(({ inspection, roomNumber, raName }) => (
               <TaskLine
                 key={inspection.id}
                 type={inspection.type}
                 roomNumber={roomNumber}
+                secondary={`by ${raName}`}
                 right={<SyncBadge status={inspection.syncStatus} />}
               />
             ))}
