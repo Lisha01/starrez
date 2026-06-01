@@ -71,10 +71,24 @@ export default function Inspection() {
   const snapshotRef = useRef<InspectionItem | null>(null);
   // Undo affordance for a bulk confirm: the message + the ids it confirmed.
   const [bulkUndo, setBulkUndo] = useState<{ message: string; ids: string[] } | null>(null);
+  // Measured sticky-bar height so the list reserves exactly that much bottom
+  // padding — content stays reachable even when the bar grows at 200% text.
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(112);
 
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
   }, [ctx]);
+
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const measure = () => setBarHeight(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // The undo affordance is brief — clear it after a few seconds.
   useEffect(() => {
@@ -207,7 +221,7 @@ export default function Inspection() {
         </button>
       </div>
 
-      <div className="pb-28">
+      <div style={{ paddingBottom: barHeight }}>
         {ctx.template.sections.map((section) => {
           const secTotal = section.items.length;
           const secReviewed = section.items.filter((i) => {
@@ -343,7 +357,7 @@ export default function Inspection() {
         })}
       </div>
 
-      <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div ref={barRef} className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {bulkUndo && (
           <div
             role="status"
