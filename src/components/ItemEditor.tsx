@@ -234,14 +234,13 @@ export default function ItemEditor({
           <AddLink label="Add resident comment" onClick={onOpenResidentMode} />
         ))}
 
-      {/* Per-item actions — outlined, clearly lighter than the room's solid-navy
-          primary, but unmistakably actionable. The secondary leaves/reverts the
-          item to Good; Save commits it as an issue. */}
+      {/* Per-item actions — a quiet grey ghost Cancel that dismisses without
+          flagging, and an outlined Save that commits the item as an issue. */}
       <div className="flex gap-2">
         <button
           type="button"
           onClick={onSecondary}
-          className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50"
+          className="min-h-11 flex-1 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
         >
           {secondaryLabel}
         </button>

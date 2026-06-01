@@ -58,7 +58,6 @@ export default function Inspection() {
   const verifyResolved = useInspection((s) => s.verifyResolved);
   const confirmItems = useInspection((s) => s.confirmItems);
   const unconfirmItems = useInspection((s) => s.unconfirmItems);
-  const confirmGoodItem = useInspection((s) => s.confirmGoodItem);
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
 
@@ -175,13 +174,6 @@ export default function Inspection() {
         responsibility: sheetItem.chargeable ? "resident" : "property",
       });
     }
-    snapshotRef.current = null;
-    setSheetId(null);
-  }
-  /** "Looks good after all" — confirm the item good. Verify items use the
-   *  inline "Fixed now" instead, so there we just close. */
-  function secondarySheet() {
-    if (sheetItem && !sheetIsVerify) confirmGoodItem(sheetItem.itemId, by);
     snapshotRef.current = null;
     setSheetId(null);
   }
@@ -402,8 +394,8 @@ export default function Inspection() {
             onPatch={(patch) => updateItem(sheetItem.itemId, patch)}
             onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${sheetItem.itemId}`)}
             onSave={saveSheet}
-            secondaryLabel={sheetIsVerify ? "Cancel" : "Looks good after all"}
-            onSecondary={secondarySheet}
+            secondaryLabel="Cancel"
+            onSecondary={dismissSheet}
           />
         )}
       </Sheet>
