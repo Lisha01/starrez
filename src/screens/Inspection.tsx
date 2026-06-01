@@ -357,7 +357,7 @@ export default function Inspection() {
         })}
       </div>
 
-      <div ref={barRef} className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div ref={barRef} className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {bulkUndo && (
           <div
             role="status"
