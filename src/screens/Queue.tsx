@@ -10,7 +10,7 @@ import type { TaskType } from "@/types";
 import { Loading } from "@/components/States";
 import { RecurringBadge, TypeLabel, AccentBar, TYPE_STYLE } from "@/components/badges";
 import Modal from "@/components/Modal";
-import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, ClipboardIcon, FilterIcon } from "@/components/icons";
+import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, FilterIcon } from "@/components/icons";
 
 const FILTER_GROUPS: { title: string; chips: { key: string; label: string }[] }[] = [
   { title: "Status", chips: [{ key: "remaining", label: "Remaining" }, { key: "skipped", label: "Skipped" }] },
@@ -174,19 +174,6 @@ export default function Queue() {
             </section>
           );
         })
-      )}
-
-      {!searching && queue.length > 0 && (
-        <div className="p-4">
-          <button
-            type="button"
-            onClick={() => navigate("/end-of-shift")}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <ClipboardIcon className="h-5 w-5" />
-            Finish shift
-          </button>
-        </div>
       )}
 
       {/* filter sheet */}
