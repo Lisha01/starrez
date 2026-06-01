@@ -6,12 +6,19 @@ import { usePageChrome } from "@/hooks/usePageChrome";
 import { isUnresolvedVerify } from "@/lib/validation";
 import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
 import * as api from "@/services/api";
-import type { InspectionItem, TemplateItem } from "@/types";
+import type { InspectionItem, TaskType, TemplateItem } from "@/types";
 import VerifyControl, { type VerifyState } from "@/components/VerifyControl";
 import ItemEditor from "@/components/ItemEditor";
 import Sheet from "@/components/Sheet";
 import { RecurringBadge } from "@/components/badges";
 import { CheckIcon, AlertIcon, ChevronRight } from "@/components/icons";
+
+/** What each inspection type is for — shown in the context strip. */
+const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
+  move_in: { label: "Move-in", meaning: "Setting the baseline for the incoming resident." },
+  move_out: { label: "Move-out", meaning: "Comparing against the move-in baseline." },
+  routine: { label: "Routine", meaning: "Health and safety check." },
+};
 
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
@@ -108,8 +115,18 @@ export default function Inspection() {
     setSheetId(null);
   }
 
+  const typeInfo = TYPE_MEANING[ctx.task.type];
+
   return (
     <div>
+      {/* Context strip — what this inspection is for. */}
+      <div className="border-b border-slate-200 bg-slate-50 px-4 py-2">
+        <p className="text-xs leading-snug">
+          <span className="font-semibold text-slate-700">{typeInfo.label}</span>
+          <span className="text-slate-500"> · {typeInfo.meaning}</span>
+        </p>
+      </div>
+
       <div className="border-b border-slate-200 p-3">
         <button
           type="button"
@@ -154,14 +171,15 @@ export default function Inspection() {
                 const resolverName =
                   users.find((u) => u.id === item.resolution?.resolvedBy)?.name ?? currentUser?.name ?? "RA";
 
-                // Pre-existing problem from the move-in baseline (move-out only) —
-                // surfaced because it shifts responsibility; quiet otherwise.
-                const baselineNote =
-                  isMoveOut && baseState === "issue" ? (
-                    <p className="mt-0.5 text-xs text-violet-800">
-                      Move-in baseline: issue{baseDesc ? ` — ${baseDesc}` : ""} · pre-existing, property&apos;s
-                    </p>
-                  ) : null;
+                // Move-in baseline shown on every move-out row so the RA records
+                // the delta; "No move-in baseline" when none was stored.
+                const baselineNote = isMoveOut ? (
+                  <p className="mt-0.5 text-xs text-violet-800">
+                    {!ctx.baseline
+                      ? "No move-in baseline"
+                      : `Move-in: ${baseState === "issue" ? baseDesc || "issue" : "good"}`}
+                  </p>
+                ) : null;
 
                 // VERIFY ROW — an open issue carried over: always a coloured
                 // attention row asking the verify question inline. The editor
