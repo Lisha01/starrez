@@ -83,7 +83,7 @@ export default function Inspection() {
   }, [bulkUndo]);
 
   usePageChrome(ctx ? `Room ${ctx.room.number} · Inspect` : "Inspection", {
-    subtitle: "Silence means good — tap an item to flag a problem",
+    subtitle: "Tap an item to flag a problem",
     back: `/task/${taskId}`,
   });
 
@@ -190,9 +190,6 @@ export default function Inspection() {
           <CheckIcon className="h-4 w-4 text-slate-500" />
           Mark all good
         </button>
-        <p className="mt-2 text-center text-xs text-slate-500">
-          Tap any item to record a problem — anything you don&apos;t flag stays good.
-        </p>
       </div>
 
       <div className="pb-28">
