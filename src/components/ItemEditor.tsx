@@ -19,6 +19,9 @@ interface Props {
   item: InspectionItem;
   template: TemplateItem;
   residentPresent: boolean;
+  /** Only move-out inspections decide charges (move-in sets the baseline;
+      routine is upkeep). When false, the Chargeable control is hidden. */
+  chargeableAllowed: boolean;
   onPatch: (patch: Partial<InspectionItem>) => void;
   onOpenResidentMode: () => void;
   /** Collapse the item to its summary chip (only called once valid). */
@@ -36,6 +39,7 @@ export default function ItemEditor({
   item,
   template,
   residentPresent,
+  chargeableAllowed,
   onPatch,
   onOpenResidentMode,
   onSave,
@@ -119,14 +123,16 @@ export default function ItemEditor({
         <PillGroup label="Severity" options={SEVERITY_OPTIONS} value={item.severity} onChange={(severity) => onPatch({ severity })} />
       </Field>
 
-      {/* 4. Chargeable — a single inline row; drives responsibility */}
-      <Toggle
-        checked={item.chargeable}
-        onChange={(chargeable) => onPatch({ chargeable, responsibility: chargeable ? "resident" : "property" })}
-        label="Chargeable to resident"
-        description="Adds a photo requirement"
-        stateLabels={{ on: "Yes", off: "No" }}
-      />
+      {/* 4. Chargeable — move-out only (the mode that decides charges) */}
+      {chargeableAllowed && (
+        <Toggle
+          checked={item.chargeable}
+          onChange={(chargeable) => onPatch({ chargeable, responsibility: chargeable ? "resident" : "property" })}
+          label="Chargeable to resident"
+          description="Adds a photo requirement"
+          stateLabels={{ on: "Yes", off: "No" }}
+        />
+      )}
 
       {/* 5. Photo — quiet, low-emphasis */}
       <div>

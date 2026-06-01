@@ -285,6 +285,8 @@ export interface ComparisonData {
   building: Building;
   template: Template;
   baseline: Baseline | null;
+  /** Audit attribution — who performed the inspection. */
+  inspectorName: string;
 }
 
 export async function getComparisonData(taskId: string): Promise<ComparisonData | null> {
@@ -299,7 +301,8 @@ export async function getComparisonData(taskId: string): Promise<ComparisonData 
   const template = await db.templates.where({ type: inspection.type, roomType: room.roomType }).first();
   if (!template) return null;
   const baseline = (await db.baselines.get(room.id)) ?? null;
-  return { inspection, task, room, building, template, baseline };
+  const inspector = await db.users.get(inspection.raId);
+  return { inspection, task, room, building, template, baseline, inspectorName: inspector?.name ?? "Unknown RA" };
 }
 
 export async function getVisibleInspections(user: User): Promise<Inspection[]> {

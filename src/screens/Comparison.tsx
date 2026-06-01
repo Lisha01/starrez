@@ -4,6 +4,7 @@ import { useSession } from "@/store/useSession";
 import { usePageChrome } from "@/hooks/usePageChrome";
 import { buildComparison } from "@/lib/comparison";
 import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
+import { formatDateTime } from "@/lib/dates";
 import * as api from "@/services/api";
 import type { ItemStatus } from "@/types";
 import { Loading, ErrorState } from "@/components/States";
@@ -43,6 +44,12 @@ export default function Comparison() {
         <p className="mt-1 text-sm text-slate-600">
           {changed.length === 0 ? "No items changed since move-in." : `${changed.length} item(s) changed since move-in.`}
         </p>
+        {/* audit record — who inspected and when (evidence for disputes) */}
+        {data.inspection.confirmedAt && (
+          <p className="mt-2 border-t border-violet-200/70 pt-2 text-xs text-slate-600">
+            Inspected by {data.inspectorName} · {formatDateTime(data.inspection.confirmedAt)}
+          </p>
+        )}
       </div>
 
       {!data.baseline && (
@@ -72,9 +79,12 @@ export default function Comparison() {
               </p>
             )}
             {r.photos.length > 0 && (
-              <ul className="mt-2 flex gap-2">
+              <ul className="mt-2 flex flex-wrap gap-3">
                 {r.photos.map((p) => (
-                  <li key={p.id}><img src={p.imageDataUrl} alt={p.caption || "Inspection photo"} className="h-14 w-14 rounded-lg border border-slate-200 object-cover" /></li>
+                  <li key={p.id} className="w-16">
+                    <img src={p.imageDataUrl} alt={p.caption || "Inspection photo"} className="h-16 w-16 rounded-lg border border-slate-200 object-cover" />
+                    <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{formatDateTime(p.timestamp)}</p>
+                  </li>
                 ))}
               </ul>
             )}

@@ -167,6 +167,7 @@ export default function Inspection() {
                         item={item}
                         template={t}
                         residentPresent={draft.residentPresent}
+                        chargeableAllowed={isMoveOut}
                         onPatch={(patch) => updateItem(t.id, patch)}
                         onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${t.id}`)}
                         onSave={() => collapse(t.id)}
