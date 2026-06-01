@@ -10,7 +10,7 @@ import VerifyControl, { type VerifyState } from "@/components/VerifyControl";
 import ItemEditor from "@/components/ItemEditor";
 import Sheet from "@/components/Sheet";
 import { RecurringBadge } from "@/components/badges";
-import { CheckIcon, AlertIcon, ChevronDown } from "@/components/icons";
+import { CheckIcon, AlertIcon, ChevronDown, PersonIcon } from "@/components/icons";
 
 /** What each inspection type is for — shown in the context strip. */
 const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
@@ -53,6 +53,7 @@ export default function Inspection() {
   const draft = useInspection((s) => s.draft);
   const ctx = useInspection((s) => s.context);
   const updateItem = useInspection((s) => s.updateItem);
+  const setResidentPresent = useInspection((s) => s.setResidentPresent);
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
   const confirmItems = useInspection((s) => s.confirmItems);
@@ -175,12 +176,24 @@ export default function Inspection() {
 
   return (
     <div>
-      {/* Context strip — what this inspection is for. */}
-      <div className="border-b border-slate-200 bg-slate-50 px-4 py-2">
-        <p className="text-xs leading-snug">
+      {/* Context strip — what this inspection is for, plus resident presence. */}
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
+        <p className="min-w-0 text-xs leading-snug">
           <span className="font-semibold text-slate-700">{typeInfo.label}</span>
           <span className="text-slate-500"> · {typeInfo.meaning}</span>
         </p>
+        <button
+          type="button"
+          onClick={() => setResidentPresent(!draft.residentPresent)}
+          aria-pressed={draft.residentPresent}
+          title="Resident present — enables resident comments and the sign-off step"
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+            draft.residentPresent ? "bg-brand-50 text-brand" : "bg-slate-200 text-slate-600"
+          }`}
+        >
+          <PersonIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {draft.residentPresent ? "Resident present" : "Resident away"}
+        </button>
       </div>
 
       <div className="border-b border-slate-200 p-3">
