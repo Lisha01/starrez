@@ -130,7 +130,7 @@ export default function TaskContext() {
       <button
         type="button"
         onClick={() => navigate(`/task/${task.id}/inspect`)}
-        className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600"
+        className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark"
       >
         {task.status === "in_progress" ? "Continue inspection" : "Start inspection"}
       </button>
@@ -252,7 +252,7 @@ function AccessModal({
           type="button"
           disabled={reason.trim() === ""}
           onClick={() => onConfirm(reason.trim())}
-          className="min-h-11 flex-1 rounded-lg bg-brand font-semibold text-white disabled:opacity-40"
+          className="min-h-11 flex-1 rounded-lg bg-brand-gradient font-semibold text-white hover:bg-brand-gradient-dark disabled:opacity-40"
         >
           Mark inaccessible
         </button>

@@ -383,7 +383,7 @@ export default function Inspection() {
           onClick={() => navigate(`/task/${taskId}/review`)}
           className={`min-h-12 w-full rounded-xl text-base font-semibold ${
             canConfirm
-              ? "bg-brand text-white hover:bg-brand-600"
+              ? "bg-brand-gradient text-white hover:bg-brand-gradient-dark"
               : "cursor-not-allowed border border-slate-300 bg-white text-slate-400"
           }`}
         >

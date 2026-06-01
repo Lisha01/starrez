@@ -185,7 +185,7 @@ export default function Review() {
       )}
 
       <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600 disabled:opacity-40">
+        <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark disabled:opacity-40">
           {submitting ? "Saving…" : hasInvalid ? `Resolve ${invalid.length} item${invalid.length === 1 ? "" : "s"} to confirm` : needsAck && !ackChosen ? "Choose sign-off to confirm" : "Confirm & save report"}
         </button>
         <p className="mt-1 text-center text-xs text-slate-500">Nothing is saved or routed until you confirm.</p>

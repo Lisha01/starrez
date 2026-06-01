@@ -92,7 +92,7 @@ export default function Comparison() {
         ))}
       </ul>
 
-      <button type="button" onClick={next} className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600">
+      <button type="button" onClick={next} className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark">
         Continue to next task
       </button>
     </div>

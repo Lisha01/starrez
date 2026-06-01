@@ -47,7 +47,7 @@ export default function EndOfShift() {
             <button
               type="button"
               onClick={() => void setOnline(true)}
-              className="min-h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white"
+              className="min-h-9 rounded-lg bg-brand-gradient px-3 text-xs font-semibold text-white hover:bg-brand-gradient-dark"
             >
               {online ? "Retry sync" : "Go online & sync"}
             </button>

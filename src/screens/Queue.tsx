@@ -100,7 +100,7 @@ export default function Queue() {
           <button
             type="button"
             onClick={() => navigate(`/task/${continueTask.task.id}`)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-base font-semibold text-white hover:bg-brand-600"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient py-3 text-base font-semibold text-white hover:bg-brand-gradient-dark"
           >
             <PlayIcon className="h-5 w-5" />
             Continue · Room {continueTask.room.number}
@@ -227,7 +227,7 @@ export default function Queue() {
             <button
               type="button"
               onClick={() => setFilterOpen(false)}
-              className="min-h-11 flex-1 rounded-lg bg-brand font-semibold text-white"
+              className="min-h-11 flex-1 rounded-lg bg-brand-gradient font-semibold text-white hover:bg-brand-gradient-dark"
             >
               Show results
             </button>

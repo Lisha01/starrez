@@ -30,7 +30,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-11 rounded-lg bg-brand px-4 font-semibold text-white"
+          className="min-h-11 rounded-lg bg-brand-gradient px-4 font-semibold text-white hover:bg-brand-gradient-dark"
         >
           Try again
         </button>

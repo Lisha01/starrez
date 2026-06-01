@@ -78,7 +78,7 @@ export default function ResidentMode() {
         </main>
 
         <div className="space-y-2 border-t border-slate-200 p-4">
-          <button type="button" onClick={() => handBack(true)} className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white">
+          <button type="button" onClick={() => handBack(true)} className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark">
             Hand back to RA
           </button>
           <button type="button" onClick={() => handBack(false)} className="min-h-11 w-full rounded-xl border border-slate-300 font-semibold text-slate-600">
