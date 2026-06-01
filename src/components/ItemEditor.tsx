@@ -29,8 +29,12 @@ interface Props {
   carriedOver?: boolean;
   onPatch: (patch: Partial<InspectionItem>) => void;
   onOpenResidentMode: () => void;
-  /** Collapse the item to its summary chip (only called once valid). */
+  /** Commit the item as an issue and collapse it (only called once valid). */
   onSave: () => void;
+  /** Label for the secondary action — "Cancel" (a new/untouched item, leaves
+      it Good) or "Looks good after all" (reverts a flagged item to Good). */
+  secondaryLabel: string;
+  onSecondary: () => void;
 }
 
 /**
@@ -49,6 +53,8 @@ export default function ItemEditor({
   onPatch,
   onOpenResidentMode,
   onSave,
+  secondaryLabel,
+  onSecondary,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const descId = useId();
@@ -228,15 +234,25 @@ export default function ItemEditor({
           <AddLink label="Add resident comment" onClick={onOpenResidentMode} />
         ))}
 
-      {/* Secondary per-item action — outlined, clearly lighter than the room's
-          solid-navy primary, but unmistakably actionable (not a faint tint). */}
-      <button
-        type="button"
-        onClick={handleSave}
-        className="min-h-11 w-full rounded-lg border border-brand bg-white font-semibold text-brand hover:bg-brand-50"
-      >
-        Save item
-      </button>
+      {/* Per-item actions — outlined, clearly lighter than the room's solid-navy
+          primary, but unmistakably actionable. The secondary leaves/reverts the
+          item to Good; Save commits it as an issue. */}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onSecondary}
+          className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          {secondaryLabel}
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          className="min-h-11 flex-1 rounded-lg border border-brand bg-white font-semibold text-brand hover:bg-brand-50"
+        >
+          Save item
+        </button>
+      </div>
 
       {markup && (
         <PhotoMarkup
