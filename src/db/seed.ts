@@ -12,7 +12,7 @@ import type {
 } from "@/types";
 import { db } from "./schema";
 
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 // --- shared description library (configured in StarRez Web in production) -----
 
@@ -88,7 +88,7 @@ type Spec = [string, string, number, Task["type"], boolean];
 const HELLERSDORF_ROOMS: Spec[] = [
   ["f_ground", "G04", 1, "move_out", false],
   ["f_ground", "G03", 2, "move_out", false],
-  ["f_ground", "G01", 3, "move_in", false],
+  ["f_ground", "G01", 3, "move_in", true],
   ["f_ground", "G02", 4, "routine", false],
   ["f_first", "102", 5, "move_out", false],
   ["f_first", "104", 6, "move_in", false],
@@ -208,6 +208,17 @@ export function createSeed(): SeedData {
         { itemId: "walls", issueType: "damage", severity: "minor", responsibility: "property", description: "Scuff marks", origin: "pre_existing" },
         // Raised during the stay — resident-responsible per the previous notes.
         { itemId: "desk", issueType: "damage", severity: "moderate", responsibility: "resident", description: "Wobbly / loose", origin: "during_stay" },
+      ],
+    },
+    {
+      id: "prior_g01",
+      roomId: "r_g01",
+      date: "2026-02-10",
+      type: "routine",
+      outcome: "Maintenance required",
+      flaggedItems: [
+        // Open maintenance the property still owes — to verify at move-in.
+        { itemId: "lamp", issueType: "maintenance", severity: "moderate", responsibility: "property", description: "Not working", origin: "pre_existing" },
       ],
     },
     { id: "prior_202", roomId: "r_202", date: "2026-01-17", type: "routine", outcome: "Pass", flaggedItems: [] },
