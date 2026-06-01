@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { useSession } from "@/store/useSession";
 import { usePageChrome } from "@/hooks/usePageChrome";
-import { isUnresolvedVerify } from "@/lib/validation";
 import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
 import * as api from "@/services/api";
 import type { InspectionItem, TaskType, TemplateItem } from "@/types";
@@ -19,6 +18,15 @@ const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
   move_out: { label: "Move-out", meaning: "Comparing against the move-in baseline." },
   routine: { label: "Routine", meaning: "Health and safety check." },
 };
+
+type ReviewState = "not_reviewed" | "confirmed_good" | "issue";
+
+/** The item's review state: actively confirmed vs. still the untouched default. */
+function reviewStateOf(item: InspectionItem): ReviewState {
+  if (item.status === "issue") return "issue";
+  if (item.confirmedAt || item.resolution?.resolved) return "confirmed_good";
+  return "not_reviewed";
+}
 
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
@@ -45,11 +53,10 @@ export default function Inspection() {
   const draft = useInspection((s) => s.draft);
   const ctx = useInspection((s) => s.context);
   const updateItem = useInspection((s) => s.updateItem);
-  const resetItem = useInspection((s) => s.resetItem);
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
-  const markAllGood = useInspection((s) => s.markAllGood);
-  const markSectionGood = useInspection((s) => s.markSectionGood);
+  const confirmItems = useInspection((s) => s.confirmItems);
+  const confirmGoodItem = useInspection((s) => s.confirmGoodItem);
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
 
@@ -57,6 +64,9 @@ export default function Inspection() {
   // Opening the sheet never changes status on its own — the item only becomes
   // an issue when the RA saves, so an accidental open can't create one.
   const [sheetId, setSheetId] = useState<string | null>(null);
+  // The item's state when the sheet opened, restored on dismiss so an
+  // abandoned edit / accidental open changes nothing.
+  const snapshotRef = useRef<InspectionItem | null>(null);
 
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
@@ -79,8 +89,25 @@ export default function Inspection() {
   const templateById = new Map(
     ctx.template.sections.flatMap((s) => s.items).map((i) => [i.id, i]),
   );
+  const by = currentUser?.id ?? draft.raId;
+  const allIds = draft.items.map((i) => i.itemId);
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
-  const unresolvedCount = draft.items.filter(isUnresolvedVerify).length;
+  const notReviewedCount = draft.items.filter((i) => reviewStateOf(i) === "not_reviewed").length;
+  const canConfirm = notReviewedCount === 0;
+
+  // Items a bulk "good" affirms: untouched plain-good items (not issues, not
+  // open-issue verify items, not already confirmed).
+  const eligibleIds = (ids: string[]) =>
+    ids.filter((id) => {
+      const it = byId.get(id);
+      return !!it && !it.openIssueRef && reviewStateOf(it) === "not_reviewed";
+    });
+  function onMarkAll() {
+    confirmItems(eligibleIds(allIds), by);
+  }
+  function onMarkSection(ids: string[]) {
+    confirmItems(eligibleIds(ids), by);
+  }
 
   // The item currently being edited in the sheet, and its context.
   const sheetItem = sheetId ? byId.get(sheetId) ?? null : null;
@@ -89,13 +116,18 @@ export default function Inspection() {
     ? sheetItem.openIssueRef ?? priorByItem.get(sheetItem.itemId) ?? null
     : null;
   const sheetIsVerify = !!sheetPrior;
-  const sheetIsIssue = sheetItem?.status === "issue";
 
-  /** Dismiss the sheet (✕ / backdrop / Esc / Cancel). A never-saved good item
-   *  is reset so an abandoned open leaves no partial data; an existing issue is
-   *  left untouched (revert is the explicit "Looks good after all"). */
+  function openSheet(id: string, snapshot: InspectionItem | null) {
+    snapshotRef.current = snapshot;
+    setSheetId(id);
+  }
+  /** Dismiss (✕ / backdrop / Esc): restore a non-verify item to how it was when
+   *  opened, so an accidental open or abandoned edit changes nothing. */
   function dismissSheet() {
-    if (sheetItem && !sheetIsVerify && sheetItem.status !== "issue") resetItem(sheetItem.itemId);
+    if (sheetItem && !sheetIsVerify && snapshotRef.current) {
+      updateItem(sheetItem.itemId, snapshotRef.current);
+    }
+    snapshotRef.current = null;
     setSheetId(null);
   }
   /** Save: flag the item as an issue (defaults to property unless chargeable). */
@@ -106,12 +138,14 @@ export default function Inspection() {
         responsibility: sheetItem.chargeable ? "resident" : "property",
       });
     }
+    snapshotRef.current = null;
     setSheetId(null);
   }
-  /** Secondary action — reverts/leaves the item Good (kept for verify items,
-   *  whose "looks good" path is the inline "Fixed now"). */
+  /** "Looks good after all" — confirm the item good. Verify items use the
+   *  inline "Fixed now" instead, so there we just close. */
   function secondarySheet() {
-    if (sheetItem && !sheetIsVerify) resetItem(sheetItem.itemId);
+    if (sheetItem && !sheetIsVerify) confirmGoodItem(sheetItem.itemId, by);
+    snapshotRef.current = null;
     setSheetId(null);
   }
 
@@ -130,10 +164,10 @@ export default function Inspection() {
       <div className="border-b border-slate-200 p-3">
         <button
           type="button"
-          onClick={markAllGood}
+          onClick={onMarkAll}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <CheckIcon className="h-4 w-4 text-slate-400" />
+          <CheckIcon className="h-4 w-4 text-slate-500" />
           Mark all good
         </button>
         <p className="mt-2 text-center text-xs text-slate-500">
@@ -148,7 +182,7 @@ export default function Inspection() {
               <h2 className="text-sm font-bold text-slate-700">{section.label}</h2>
               <button
                 type="button"
-                onClick={() => markSectionGood(section.items.map((i) => i.id))}
+                onClick={() => onMarkSection(section.items.map((i) => i.id))}
                 className="min-h-9 rounded-md px-2 text-xs font-semibold text-brand hover:bg-brand-50"
               >
                 Mark section good
@@ -198,13 +232,13 @@ export default function Inspection() {
                           itemLabel={t.label}
                           state={verifyState}
                           resolvedByLabel={initials(resolverName)}
-                          onStillIssue={() => { verifyStillIssue(t.id); setSheetId(t.id); }}
-                          onFixed={() => verifyResolved(t.id, currentUser?.id ?? draft.raId)}
+                          onStillIssue={() => { verifyStillIssue(t.id); openSheet(t.id, null); }}
+                          onFixed={() => verifyResolved(t.id, by)}
                         />
                         {isIssue && (
                           <button
                             type="button"
-                            onClick={() => setSheetId(t.id)}
+                            onClick={() => openSheet(t.id, null)}
                             className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                           >
                             Edit issue details
@@ -222,10 +256,10 @@ export default function Inspection() {
                     <li key={t.id}>
                       <button
                         type="button"
-                        onClick={() => setSheetId(t.id)}
-                        className="flex w-full items-start gap-3 bg-amber-50 px-4 py-3.5 text-left hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-warn"
+                        onClick={() => openSheet(t.id, item)}
+                        aria-label={`${t.label}, issue${item.description ? `, ${item.description}` : ""}`}
+                        className="flex w-full items-start gap-3 bg-amber-50 px-4 py-3.5 text-left hover:bg-amber-100 active:bg-amber-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-warn"
                       >
-                        <span className="sr-only">Issue: </span>
                         <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden="true" />
                         <span className="min-w-0">
                           <span className="block font-semibold text-slate-900">{t.label}</span>
@@ -237,21 +271,26 @@ export default function Inspection() {
                   );
                 }
 
-                // GOOD ROW — near-silent default: the name + a faint trailing
-                // chevron (the "tap to open" cue). The whole row opens the sheet.
+                // GOOD ROW — calm default. not_reviewed: name + a tap cue, no
+                // check. confirmed_good: a muted leading check (it is now done).
+                // The whole row opens the sheet either way.
+                const confirmed = reviewStateOf(item) === "confirmed_good";
                 return (
                   <li key={t.id}>
                     <button
                       type="button"
-                      onClick={() => setSheetId(t.id)}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                      onClick={() => openSheet(t.id, item)}
+                      aria-label={`${t.label}, ${confirmed ? "confirmed good" : "not yet reviewed"}`}
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                     >
-                      <span className="sr-only">Good. </span>
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
+                        {confirmed && <CheckIcon className="h-5 w-5 text-slate-500" />}
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-slate-900">{t.label}</span>
                         {baselineNote}
                       </span>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
+                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
                     </button>
                   </li>
                 );
@@ -262,20 +301,23 @@ export default function Inspection() {
       </div>
 
       <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <p
-          className={`mb-2 text-center text-sm font-medium ${unresolvedCount > 0 ? "text-amber-800" : "text-slate-600"}`}
-          aria-live="polite"
-        >
-          {unresolvedCount > 0
-            ? `${unresolvedCount} open issue${unresolvedCount === 1 ? "" : "s"} to verify`
-            : flaggedCount === 0
-              ? "All items good"
-              : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
+        <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
+          {notReviewedCount > 0
+            ? `${notReviewedCount} not yet reviewed`
+            : flaggedCount > 0
+              ? `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`
+              : "All items confirmed good"}
         </p>
         <button
           type="button"
+          disabled={!canConfirm}
+          aria-disabled={!canConfirm}
           onClick={() => navigate(`/task/${taskId}/review`)}
-          className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600"
+          className={`min-h-12 w-full rounded-xl text-base font-semibold ${
+            canConfirm
+              ? "bg-brand text-white hover:bg-brand-600"
+              : "cursor-not-allowed border border-slate-300 bg-white text-slate-400"
+          }`}
         >
           Review &amp; confirm
         </button>
@@ -292,7 +334,7 @@ export default function Inspection() {
             onPatch={(patch) => updateItem(sheetItem.itemId, patch)}
             onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${sheetItem.itemId}`)}
             onSave={saveSheet}
-            secondaryLabel={sheetIsVerify ? "Cancel" : sheetIsIssue ? "Looks good after all" : "Cancel"}
+            secondaryLabel={sheetIsVerify ? "Cancel" : "Looks good after all"}
             onSecondary={secondarySheet}
           />
         )}

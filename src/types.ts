@@ -148,6 +148,14 @@ export interface InspectionItem {
   carriedOver?: boolean;
   /** Set when the RA marks the prior open issue resolved at this inspection. */
   resolution?: ItemResolution | null;
+  /**
+   * Active confirmation that the item was reviewed and is good (vs. the
+   * untouched default). Together with status this gives the review state:
+   * issue → "issue"; good + confirmedAt (or a resolution) → "confirmed_good";
+   * otherwise → "not_reviewed". Recorded for accountability.
+   */
+  confirmedBy?: string;
+  confirmedAt?: string;
 }
 
 export type Outcome =
