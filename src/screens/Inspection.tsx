@@ -10,7 +10,7 @@ import VerifyControl, { type VerifyState } from "@/components/VerifyControl";
 import ItemEditor from "@/components/ItemEditor";
 import Sheet from "@/components/Sheet";
 import { RecurringBadge } from "@/components/badges";
-import { CheckIcon, AlertIcon, ChevronRight } from "@/components/icons";
+import { CheckIcon, AlertIcon, ChevronDown } from "@/components/icons";
 
 /** What each inspection type is for — shown in the context strip. */
 const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
@@ -309,7 +309,7 @@ export default function Inspection() {
                       type="button"
                       onClick={() => openSheet(t.id, item)}
                       aria-label={`${t.label}, ${confirmed ? "confirmed good" : "not yet reviewed"}`}
-                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                      className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
                         {confirmed && <CheckIcon className="h-5 w-5 text-slate-500" />}
@@ -318,7 +318,8 @@ export default function Inspection() {
                         <span className="block text-slate-900">{t.label}</span>
                         {baselineNote}
                       </span>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+                      {/* Expand cue (not a right chevron): tapping opens a sheet, not a page. */}
+                      <ChevronDown className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
                     </button>
                   </li>
                 );
