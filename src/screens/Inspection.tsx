@@ -101,8 +101,10 @@ export default function Inspection() {
   );
   const by = currentUser?.id ?? draft.raId;
   const allIds = draft.items.map((i) => i.itemId);
+  const totalCount = draft.items.length;
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
   const notReviewedCount = draft.items.filter((i) => reviewStateOf(i) === "not_reviewed").length;
+  const reviewedCount = totalCount - notReviewedCount;
   const canConfirm = notReviewedCount === 0;
 
   // Items a bulk "good" affirms: untouched plain-good items (not issues, not
@@ -193,10 +195,18 @@ export default function Inspection() {
       </div>
 
       <div className="pb-28">
-        {ctx.template.sections.map((section) => (
+        {ctx.template.sections.map((section) => {
+          const secTotal = section.items.length;
+          const secReviewed = section.items.filter((i) => {
+            const it = byId.get(i.id);
+            return it && reviewStateOf(it) !== "not_reviewed";
+          }).length;
+          return (
           <section key={section.id}>
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
-              <h2 className="text-sm font-bold text-slate-700">{section.label}</h2>
+              <h2 className="text-sm font-bold text-slate-700">
+                {section.label} <span className="font-medium text-slate-500">· {secReviewed} of {secTotal}</span>
+              </h2>
               <button
                 type="button"
                 onClick={() => onMarkSection(section.items.map((i) => i.id))}
@@ -315,7 +325,8 @@ export default function Inspection() {
               })}
             </ul>
           </section>
-        ))}
+          );
+        })}
       </div>
 
       <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -335,11 +346,7 @@ export default function Inspection() {
           </div>
         )}
         <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
-          {notReviewedCount > 0
-            ? `${notReviewedCount} not yet reviewed`
-            : flaggedCount > 0
-              ? `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`
-              : "All items confirmed good"}
+          {reviewedCount} of {totalCount} reviewed · {flaggedCount} issue{flaggedCount === 1 ? "" : "s"}
         </p>
         <button
           type="button"
