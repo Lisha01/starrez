@@ -2,6 +2,7 @@ import type {
   Baseline,
   Building,
   Floor,
+  Inspection,
   PriorInspection,
   Resident,
   Room,
@@ -12,7 +13,7 @@ import type {
 } from "@/types";
 import { db } from "./schema";
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 // --- shared description library (configured in StarRez Web in production) -----
 
@@ -78,6 +79,7 @@ interface SeedData {
   tasks: Task[];
   baselines: Baseline[];
   priorInspections: PriorInspection[];
+  inspections: Inspection[];
 }
 
 const DUE = "2026-06-03";
@@ -196,6 +198,31 @@ export function createSeed(): SeedData {
   const h = buildRoomsAndTasks(HELLERSDORF_ROOMS, 0, "u_ra1");
   const m = buildRoomsAndTasks(MARZAHN_ROOMS, HELLERSDORF_ROOMS.length, "u_ra1");
 
+  // A couple of rooms were inspected by a second RA (Jordan Kim), so a
+  // supervisor's area view mixes inspectors. Reassign + pre-complete them.
+  const RA2_ROOMS = ["r_204", "r_203"];
+  for (const task of h.tasks) {
+    if (RA2_ROOMS.includes(task.roomId)) {
+      task.raId = "u_ra2";
+      task.status = "complete";
+    }
+  }
+  const seededInspections: Inspection[] = RA2_ROOMS.map((roomId, i) => ({
+    id: `insp_seed_ra2_${i}`,
+    taskId: `task_${roomId}`,
+    roomId,
+    raId: "u_ra2",
+    type: "routine",
+    startedAt: "2026-06-01T08:00:00.000Z",
+    residentPresent: false,
+    items: [],
+    outcome: "Pass",
+    residentAck: "not_present",
+    submitStatus: "submitted",
+    syncStatus: "synced",
+    confirmedAt: "2026-06-01T08:18:00.000Z",
+  }));
+
   const priorInspections: PriorInspection[] = [
     {
       id: "prior_101",
@@ -235,6 +262,7 @@ export function createSeed(): SeedData {
     tasks: [...h.tasks, ...m.tasks],
     baselines: [...h.baselines, ...m.baselines],
     priorInspections,
+    inspections: seededInspections,
   };
 }
 
@@ -243,7 +271,7 @@ export function createSeed(): SeedData {
 async function populate(data: SeedData): Promise<void> {
   await db.transaction(
     "rw",
-    [db.users, db.buildings, db.floors, db.rooms, db.residents, db.templates, db.tasks, db.baselines, db.priorInspections, db.meta],
+    [db.users, db.buildings, db.floors, db.rooms, db.residents, db.templates, db.tasks, db.inspections, db.baselines, db.priorInspections, db.meta],
     async () => {
       await Promise.all([
         db.users.bulkPut(data.users),
@@ -255,24 +283,17 @@ async function populate(data: SeedData): Promise<void> {
         db.tasks.bulkPut(data.tasks),
         db.baselines.bulkPut(data.baselines),
         db.priorInspections.bulkPut(data.priorInspections),
+        db.inspections.bulkPut(data.inspections),
         db.meta.put({ key: "seedVersion", value: SEED_VERSION }),
       ]);
     },
   );
 }
 
-/** Seed once, or re-seed if the stored seed version is stale. Keeps inspections. */
-export async function seedIfNeeded(): Promise<void> {
-  const stored = await db.meta.get("seedVersion");
-  if (stored && stored.value === SEED_VERSION) return;
-  await populate(createSeed());
-}
-
-/** "Reset demo data" — wipe everything (incl. inspections/drafts) and re-seed. */
-export async function resetDemo(): Promise<void> {
+async function clearAll(): Promise<void> {
   await db.transaction(
     "rw",
-    [db.users, db.buildings, db.floors, db.rooms, db.residents, db.templates, db.tasks, db.inspections, db.baselines, db.priorInspections, db.meta],
+    [db.users, db.buildings, db.floors, db.rooms, db.residents, db.templates, db.tasks, db.inspections, db.baselines, db.priorInspections],
     async () => {
       await Promise.all([
         db.users.clear(),
@@ -288,5 +309,18 @@ export async function resetDemo(): Promise<void> {
       ]);
     },
   );
+}
+
+/** Seed once, or re-seed if the stored seed version is stale. */
+export async function seedIfNeeded(): Promise<void> {
+  const stored = await db.meta.get("seedVersion");
+  if (stored && stored.value === SEED_VERSION) return;
+  if (stored) await clearAll(); // version changed → wipe stale data before reseeding
+  await populate(createSeed());
+}
+
+/** "Reset demo data" — wipe everything (incl. inspections/drafts) and re-seed. */
+export async function resetDemo(): Promise<void> {
+  await clearAll();
   await populate(createSeed());
 }
