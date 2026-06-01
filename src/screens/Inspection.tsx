@@ -47,7 +47,6 @@ export default function Inspection() {
   const setResidentPresent = useInspection((s) => s.setResidentPresent);
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
-  const markAllGood = useInspection((s) => s.markAllGood);
   const markSectionGood = useInspection((s) => s.markSectionGood);
   const restoreItems = useInspection((s) => s.restoreItems);
   const currentUser = useSession((s) => s.currentUser);
@@ -113,11 +112,6 @@ export default function Inspection() {
   // Items a bulk mark-good actually changes (so undo can restore them).
   const touched = (it: InspectionItem) =>
     it.status === "issue" || !!it.resolution?.resolved || !!it.carriedOver;
-  function onMarkAll() {
-    const snapshot = items.filter(touched);
-    markAllGood();
-    setBulkUndo({ message: "All items marked good", snapshot });
-  }
   function onMarkSection(ids: string[]) {
     const set = new Set(ids);
     const snapshot = items.filter((it) => set.has(it.itemId) && touched(it));
@@ -183,17 +177,6 @@ export default function Inspection() {
         >
           <PersonIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {draft.residentPresent ? "Resident present" : "Resident away"}
-        </button>
-      </div>
-
-      <div className="border-b border-slate-200 p-3">
-        <button
-          type="button"
-          onClick={onMarkAll}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <CheckIcon className="h-4 w-4 text-slate-500" />
-          Mark all good
         </button>
       </div>
 
