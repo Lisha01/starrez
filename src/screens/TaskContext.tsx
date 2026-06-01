@@ -15,9 +15,9 @@ import Modal from "@/components/Modal";
 import { ChevronDown, PersonIcon } from "@/components/icons";
 
 const MEANING: Record<TaskCtx["task"]["type"], string> = {
-  move_in: "Setting the baseline for the incoming resident. No charges.",
-  move_out: "Comparing against the move-in baseline — flag only what changed.",
-  routine: "Health & safety check. Routes maintenance only; no charges.",
+  move_in: "Setting the baseline for the incoming resident.",
+  move_out: "Comparing against the move-in baseline.",
+  routine: "Health and safety check.",
 };
 
 export default function TaskContext() {
@@ -51,8 +51,7 @@ export default function TaskContext() {
     template.sections.flatMap((s) => s.items).find((i) => i.id === id)?.label ?? id;
   const residentPresent = draft?.residentPresent ?? false;
   const flagged = prior?.flaggedItems ?? [];
-  const preExisting = flagged.filter((f) => f.origin === "pre_existing");
-  const duringStay = flagged.filter((f) => f.origin === "during_stay");
+  const hasOpenIssue = flagged.length > 0;
 
   return (
     <div className="space-y-4 p-4">
@@ -65,15 +64,23 @@ export default function TaskContext() {
         <p className="mt-2 text-sm text-slate-600">{MEANING[task.type]}</p>
       </section>
 
-      {/* move-out baseline / last inspection */}
+      {/* Move-out shows the move-in baseline. Otherwise the last inspection —
+          but only when an open issue isn't already carrying its details. */}
       {task.type === "move_out" ? (
         <BaselineCard baseline={baseline} labelOf={labelOf} />
+      ) : hasOpenIssue ? null : prior ? (
+        <p className="px-1 text-sm text-slate-600">
+          Last inspected {formatDateLong(prior.date)} · {prior.outcome}
+        </p>
       ) : (
-        <LastInspection prior={prior} labelOf={labelOf} />
+        <section className="rounded-xl border border-slate-200 p-4">
+          <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Last inspection</p>
+          <p className="mt-1 text-sm text-slate-600">No previous inspection on record for this room.</p>
+        </section>
       )}
 
-      {/* recurring — exact prior issues, split by who is responsible */}
-      {flagged.length > 0 && (
+      {/* Open issue — the exact prior issues; the qualifier lives on each item row */}
+      {hasOpenIssue && (
         <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
           <div className="flex items-center gap-2">
             <RecurringBadge />
@@ -82,36 +89,13 @@ export default function TaskContext() {
           <p className="mt-1 text-sm text-slate-600">
             Recorded on the last inspection ({formatDateLong(prior!.date)}).
           </p>
-
-          {preExisting.length > 0 && (
-            <div className="mt-3">
-              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                Pre-existing at move-in · property's responsibility
-              </p>
-              <ul className="mt-2 space-y-2">
-                {preExisting.map((f) => (
-                  <li key={f.itemId} className="rounded-lg bg-white/70 p-2">
-                    <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {duringStay.length > 0 && (
-            <div className="mt-3">
-              <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                Raised during the stay
-              </p>
-              <ul className="mt-2 space-y-2">
-                {duringStay.map((f) => (
-                  <li key={f.itemId} className="rounded-lg bg-white/70 p-2">
-                    <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <ul className="mt-3 space-y-2">
+            {flagged.map((f) => (
+              <li key={f.itemId} className="rounded-lg bg-white/70 p-2">
+                <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -222,57 +206,6 @@ function BaselineCard({
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function LastInspection({
-  prior,
-  labelOf,
-}: {
-  prior: TaskCtx["prior"];
-  labelOf: (id: string) => string;
-}) {
-  const [open, setOpen] = useState(false);
-  if (!prior) {
-    return (
-      <section className="rounded-xl border border-slate-200 p-4">
-        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Last inspection</p>
-        <p className="mt-1 text-sm text-slate-600">No previous inspection on record.</p>
-      </section>
-    );
-  }
-  return (
-    <section className="rounded-xl border border-slate-200">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 p-4 text-left"
-      >
-        <span>
-          <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase">
-            Last inspection · {formatDateLong(prior.date)}
-          </span>
-          <span className="font-semibold text-slate-900">{prior.outcome}</span>
-        </span>
-        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="border-t border-slate-100 p-4 text-sm text-slate-700">
-          {prior.flaggedItems.length > 0 ? (
-            <ul className="space-y-2">
-              {prior.flaggedItems.map((f) => (
-                <li key={f.itemId}>
-                  <PriorIssueDetail item={f} label={labelOf(f.itemId)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No items were flagged last time.</p>
           )}
         </div>
       )}
