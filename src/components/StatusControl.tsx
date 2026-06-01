@@ -1,5 +1,5 @@
 import type { ItemStatus } from "@/types";
-import { CheckIcon, AlertIcon, MinusIcon } from "./icons";
+import { CheckIcon, AlertIcon } from "./icons";
 
 const OPTIONS: {
   value: ItemStatus;
@@ -22,12 +22,6 @@ const OPTIONS: {
     // Strong fill — an explicitly flagged problem.
     selected: "border-2 border-issue bg-issue text-white",
   },
-  {
-    value: "na",
-    label: "N/A",
-    Icon: MinusIcon,
-    selected: "border-2 border-na bg-slate-100 text-na",
-  },
 ];
 
 /**
@@ -48,7 +42,7 @@ export default function StatusControl({
     <div
       role="group"
       aria-label={`Status for ${itemLabel}`}
-      className="grid grid-cols-3 gap-1.5"
+      className="grid grid-cols-2 gap-1.5"
     >
       {OPTIONS.map(({ value: v, label, Icon, selected }) => {
         const isActive = v === value;

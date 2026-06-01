@@ -89,7 +89,7 @@ export interface Task {
 
 // --- Inspections (what the RA produces) -------------------------------------
 
-export type ItemStatus = "good" | "issue" | "na";
+export type ItemStatus = "good" | "issue";
 export type IssueType = "damage" | "maintenance" | "cleanliness";
 export type Responsibility = "resident" | "property";
 export type Severity = "minor" | "moderate" | "severe";

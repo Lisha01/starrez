@@ -12,7 +12,6 @@
              reserving the solid token for accents (progress, icons)
     warn   — attention / maintenance / in-progress (amber)
     issue  — problem / error / chargeable damage (red)
-    na     — not applicable / neutral (slate)
 */
 @theme {
   --color-brand: #0f2a4a; /* navy — 11.8:1 on white */
@@ -22,7 +21,6 @@
   /* status accents (solid tokens; tinted variants use green/amber/red -800 text) */
   --color-ok: #15803d; /* green-700 */
   --color-issue: #b91c1c; /* red-700 */
-  --color-na: #475569; /* slate-600 */
   --color-warn: #b45309; /* amber-700 */
 }
 

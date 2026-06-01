@@ -14,7 +14,7 @@ import Modal from "@/components/Modal";
 import { RecurringBadge } from "@/components/badges";
 import { CheckIcon } from "@/components/icons";
 
-const BASELINE_LABEL: Record<ItemStatus, string> = { good: "good", issue: "issue", na: "N/A" };
+const BASELINE_LABEL: Record<ItemStatus, string> = { good: "good", issue: "issue" };
 
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
@@ -82,7 +82,7 @@ export default function Inspection() {
       // turning on "Chargeable to resident" in the editor flips responsibility.
       updateItem(id, { status: "issue", responsibility: "property", chargeable: false });
       setExpanded((p) => new Set(p).add(id));
-    } else { resetItem(id); if (next === "na") updateItem(id, { status: "na" }); collapse(id); }
+    } else { resetItem(id); collapse(id); }
   }
   function changeStatus(it: InspectionItem, next: ItemStatus) {
     if (it.status === "issue" && next !== "issue" && hasIssueData(it)) { setDiscard({ itemId: it.itemId, next }); return; }

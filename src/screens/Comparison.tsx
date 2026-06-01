@@ -13,9 +13,8 @@ import { Loading, ErrorState } from "@/components/States";
 const STATE_CLASS: Record<ItemStatus, string> = {
   good: "bg-green-100 text-green-800",
   issue: "bg-red-100 text-red-800",
-  na: "bg-slate-200 text-slate-700",
 };
-const STATE_LABEL: Record<ItemStatus, string> = { good: "Good", issue: "Issue", na: "N/A" };
+const STATE_LABEL: Record<ItemStatus, string> = { good: "Good", issue: "Issue" };
 
 export default function Comparison() {
   const { taskId = "" } = useParams();
