@@ -100,7 +100,7 @@ export default function ItemEditor({
   }
 
   return (
-    <div className="space-y-4 border-t border-slate-200 bg-slate-50 p-4">
+    <div className="space-y-4 bg-slate-50 p-4">
       {carriedOver && (
         <p className="rounded-lg bg-amber-100 p-2 text-xs font-medium text-amber-900">
           Carried over from the last inspection — the prior details are pre-filled. Update any field

@@ -9,8 +9,9 @@ import * as api from "@/services/api";
 import type { InspectionItem, TemplateItem } from "@/types";
 import VerifyControl, { type VerifyState } from "@/components/VerifyControl";
 import ItemEditor from "@/components/ItemEditor";
+import Sheet from "@/components/Sheet";
 import { RecurringBadge } from "@/components/badges";
-import { CheckIcon, AlertIcon } from "@/components/icons";
+import { CheckIcon, AlertIcon, ChevronRight } from "@/components/icons";
 
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
@@ -45,10 +46,10 @@ export default function Inspection() {
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
 
-  // Which items have their editor open. Opening never changes status on its
-  // own — a tap just reveals the editor; the item only becomes an issue when
-  // the RA saves it, so an accidental tap can't create a phantom issue.
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // The item whose editor sheet is open (one at a time, over the list).
+  // Opening the sheet never changes status on its own — the item only becomes
+  // an issue when the RA saves, so an accidental open can't create one.
+  const [sheetId, setSheetId] = useState<string | null>(null);
 
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
@@ -68,28 +69,43 @@ export default function Inspection() {
   const baselineItems = ctx.baseline?.items ?? {};
   const priorByItem = new Map((ctx.prior?.flaggedItems ?? []).map((f) => [f.itemId, f]));
   const byId = new Map(draft.items.map((i) => [i.itemId, i]));
+  const templateById = new Map(
+    ctx.template.sections.flatMap((s) => s.items).map((i) => [i.id, i]),
+  );
   const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
   const unresolvedCount = draft.items.filter(isUnresolvedVerify).length;
-  // An open editor means an item is still being edited / not saved.
-  const hasOpenEditor = expanded.size > 0;
 
-  function collapse(id: string) {
-    setExpanded((p) => { const n = new Set(p); n.delete(id); return n; });
+  // The item currently being edited in the sheet, and its context.
+  const sheetItem = sheetId ? byId.get(sheetId) ?? null : null;
+  const sheetTemplate = sheetId ? templateById.get(sheetId) ?? null : null;
+  const sheetPrior = sheetItem
+    ? sheetItem.openIssueRef ?? priorByItem.get(sheetItem.itemId) ?? null
+    : null;
+  const sheetIsVerify = !!sheetPrior;
+  const sheetIsIssue = sheetItem?.status === "issue";
+
+  /** Dismiss the sheet (✕ / backdrop / Esc / Cancel). A never-saved good item
+   *  is reset so an abandoned open leaves no partial data; an existing issue is
+   *  left untouched (revert is the explicit "Looks good after all"). */
+  function dismissSheet() {
+    if (sheetItem && !sheetIsVerify && sheetItem.status !== "issue") resetItem(sheetItem.itemId);
+    setSheetId(null);
   }
-  function open(id: string) {
-    setExpanded((p) => new Set(p).add(id));
+  /** Save: flag the item as an issue (defaults to property unless chargeable). */
+  function saveSheet() {
+    if (sheetItem && !sheetIsVerify) {
+      updateItem(sheetItem.itemId, {
+        status: "issue",
+        responsibility: sheetItem.chargeable ? "resident" : "property",
+      });
+    }
+    setSheetId(null);
   }
-  /** Commit the open editor as an issue (flag defaults to property unless the
-   *  RA marked it chargeable, which makes it the resident's). */
-  function saveIssue(id: string, chargeable: boolean) {
-    updateItem(id, { status: "issue", responsibility: chargeable ? "resident" : "property" });
-    collapse(id);
-  }
-  /** Leave / revert the item to Good and close it (used by Cancel and
-   *  "Looks good after all"). resetItem keeps any open-issue reference. */
-  function revertToGood(id: string) {
-    resetItem(id);
-    collapse(id);
+  /** Secondary action — reverts/leaves the item Good (kept for verify items,
+   *  whose "looks good" path is the inline "Fixed now"). */
+  function secondarySheet() {
+    if (sheetItem && !sheetIsVerify) resetItem(sheetItem.itemId);
+    setSheetId(null);
   }
 
   return (
@@ -98,9 +114,9 @@ export default function Inspection() {
         <button
           type="button"
           onClick={markAllGood}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ok bg-green-50 font-semibold text-green-800 hover:bg-green-100"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <CheckIcon className="h-5 w-5" />
+          <CheckIcon className="h-4 w-4 text-slate-400" />
           Mark all good
         </button>
         <p className="mt-2 text-center text-xs text-slate-500">
@@ -125,7 +141,6 @@ export default function Inspection() {
               {section.items.map((t: TemplateItem) => {
                 const item = byId.get(t.id) as InspectionItem;
                 const isIssue = item.status === "issue";
-                const isOpen = expanded.has(t.id);
                 const baseState = isMoveOut ? (baselineItems[t.id]?.status ?? "good") : null;
                 const baseDesc = baselineItems[t.id]?.description;
 
@@ -149,7 +164,8 @@ export default function Inspection() {
                   ) : null;
 
                 // VERIFY ROW — an open issue carried over: always a coloured
-                // attention row asking the verify question inline.
+                // attention row asking the verify question inline. The editor
+                // (for "Still an issue") opens in the shared sheet below.
                 if (prior) {
                   return (
                     <li key={t.id}>
@@ -164,69 +180,31 @@ export default function Inspection() {
                           itemLabel={t.label}
                           state={verifyState}
                           resolvedByLabel={initials(resolverName)}
-                          onStillIssue={() => { verifyStillIssue(t.id); open(t.id); }}
-                          onFixed={() => { verifyResolved(t.id, currentUser?.id ?? draft.raId); collapse(t.id); }}
+                          onStillIssue={() => { verifyStillIssue(t.id); setSheetId(t.id); }}
+                          onFixed={() => verifyResolved(t.id, currentUser?.id ?? draft.raId)}
                         />
-                        {isIssue && !isOpen && (
+                        {isIssue && (
                           <button
                             type="button"
-                            onClick={() => open(t.id)}
-                            className="mt-2 inline-flex min-h-9 items-center gap-2 text-left text-sm font-semibold text-brand hover:underline"
+                            onClick={() => setSheetId(t.id)}
+                            className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                           >
                             Edit issue details
                           </button>
                         )}
                       </div>
-                      {isIssue && isOpen && (
-                        <ItemEditor
-                          item={item}
-                          template={t}
-                          residentPresent={draft.residentPresent}
-                          chargeableAllowed={isMoveOut}
-                          carriedOver={!!item.carriedOver}
-                          onPatch={(patch) => updateItem(t.id, patch)}
-                          onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${t.id}`)}
-                          onSave={() => collapse(t.id)}
-                          secondaryLabel="Cancel"
-                          onSecondary={() => collapse(t.id)}
-                        />
-                      )}
-                    </li>
-                  );
-                }
-
-                // OPEN EDITOR — a row whose editor is showing (status unchanged
-                // until the RA saves it as an issue).
-                if (isOpen) {
-                  return (
-                    <li key={t.id}>
-                      <div className="px-4 pt-4">
-                        <p className="font-semibold text-slate-900">{t.label}</p>
-                        {baselineNote}
-                      </div>
-                      <ItemEditor
-                        item={item}
-                        template={t}
-                        residentPresent={draft.residentPresent}
-                        chargeableAllowed={isMoveOut}
-                        onPatch={(patch) => updateItem(t.id, patch)}
-                        onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${t.id}`)}
-                        onSave={() => saveIssue(t.id, item.chargeable)}
-                        secondaryLabel={isIssue ? "Looks good after all" : "Cancel"}
-                        onSecondary={() => revertToGood(t.id)}
-                      />
                     </li>
                   );
                 }
 
                 // ISSUE ROW — the only colour among good rows: warning icon,
-                // soft amber tint, heavier name, one-line summary.
+                // soft amber tint, heavier name, one-line summary. Opens the sheet.
                 if (isIssue) {
                   return (
                     <li key={t.id}>
                       <button
                         type="button"
-                        onClick={() => open(t.id)}
+                        onClick={() => setSheetId(t.id)}
                         className="flex w-full items-start gap-3 bg-amber-50 px-4 py-3.5 text-left hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-warn"
                       >
                         <span className="sr-only">Issue: </span>
@@ -241,26 +219,21 @@ export default function Inspection() {
                   );
                 }
 
-                // GOOD ROW — near-silent default: a muted marker + the name,
-                // the whole row a tap target that opens the editor.
+                // GOOD ROW — near-silent default: the name + a faint trailing
+                // chevron (the "tap to open" cue). The whole row opens the sheet.
                 return (
                   <li key={t.id}>
                     <button
                       type="button"
-                      onClick={() => open(t.id)}
+                      onClick={() => setSheetId(t.id)}
                       className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                     >
                       <span className="sr-only">Good. </span>
-                      <span
-                        aria-hidden="true"
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100"
-                      >
-                        <CheckIcon className="h-3 w-3 text-slate-400" />
-                      </span>
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block text-slate-900">{t.label}</span>
                         {baselineNote}
                       </span>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
                     </button>
                   </li>
                 );
@@ -272,26 +245,40 @@ export default function Inspection() {
 
       <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <p
-          className={`mb-2 text-center text-sm font-medium ${hasOpenEditor || unresolvedCount > 0 ? "text-amber-800" : "text-slate-600"}`}
+          className={`mb-2 text-center text-sm font-medium ${unresolvedCount > 0 ? "text-amber-800" : "text-slate-600"}`}
           aria-live="polite"
         >
-          {hasOpenEditor
-            ? "Finish the open item to continue"
-            : unresolvedCount > 0
-              ? `${unresolvedCount} open issue${unresolvedCount === 1 ? "" : "s"} to verify`
-              : flaggedCount === 0
-                ? "All items good"
-                : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
+          {unresolvedCount > 0
+            ? `${unresolvedCount} open issue${unresolvedCount === 1 ? "" : "s"} to verify`
+            : flaggedCount === 0
+              ? "All items good"
+              : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
         </p>
         <button
           type="button"
-          disabled={hasOpenEditor}
           onClick={() => navigate(`/task/${taskId}/review`)}
-          className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
+          className="min-h-12 w-full rounded-xl bg-brand text-base font-semibold text-white hover:bg-brand-600"
         >
           Review &amp; confirm
         </button>
       </div>
+
+      <Sheet open={sheetId !== null} title={sheetTemplate?.label ?? ""} onClose={dismissSheet}>
+        {sheetItem && sheetTemplate && (
+          <ItemEditor
+            item={sheetItem}
+            template={sheetTemplate}
+            residentPresent={draft.residentPresent}
+            chargeableAllowed={isMoveOut}
+            carriedOver={!!sheetItem.carriedOver}
+            onPatch={(patch) => updateItem(sheetItem.itemId, patch)}
+            onOpenResidentMode={() => navigate(`/task/${taskId}/resident/${sheetItem.itemId}`)}
+            onSave={saveSheet}
+            secondaryLabel={sheetIsVerify ? "Cancel" : sheetIsIssue ? "Looks good after all" : "Cancel"}
+            onSecondary={secondarySheet}
+          />
+        )}
+      </Sheet>
     </div>
   );
 }
