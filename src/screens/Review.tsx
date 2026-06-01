@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSession } from "@/store/useSession";
 import { useInspection } from "@/store/useInspection";
@@ -36,6 +36,7 @@ export default function Review() {
   const updateItem = useInspection((s) => s.updateItem);
   const setResidentAck = useInspection((s) => s.setResidentAck);
   const setOutcome = useInspection((s) => s.setOutcome);
+  const markReviewed = useInspection((s) => s.markReviewed);
   const clear = useInspection((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
   // Once confirmed we clear the draft and navigate away; don't let the guard
@@ -46,6 +47,12 @@ export default function Review() {
     subtitle: "Review, route, and confirm",
     back: `/task/${taskId}/inspect`,
   });
+
+  // Lightweight audit: record that the RA reached the review screen (the store
+  // only stamps it once; never blocks).
+  useEffect(() => {
+    if (draft) markReviewed();
+  }, [draft, markReviewed]);
 
   if (!submittedRef.current && (!draft || !ctx || draft.taskId !== taskId)) {
     navigate(`/task/${taskId}`, { replace: true });
@@ -66,6 +73,13 @@ export default function Review() {
   const ackChosen = draft.residentAck === "agreed" || draft.residentAck === "disagreed";
   const canConfirm = !submitting && !hasInvalid && (!needsAck || ackChosen);
 
+  // The sign-off names exactly what's being confirmed: the room + good/issue counts.
+  const goodCount = draft.items.length - issues.length;
+  const confirmLabel =
+    issues.length === 0
+      ? `Confirm Room ${ctx.room.number} — ${draft.items.length} items good, 0 issues`
+      : `Confirm Room ${ctx.room.number} — ${goodCount} good, ${issues.length} issue${issues.length === 1 ? "" : "s"}`;
+
   async function confirm() {
     if (!currentUser || !draft || !ctx) return;
     setSubmitting(true);
@@ -75,7 +89,14 @@ export default function Review() {
     const items = draft.items.map((i) =>
       i.status === "issue" ? { ...i, routedTo: i.routedTo ?? defaultRouting(i) } : i,
     );
-    const final = { ...draft, items, outcome };
+    // Sign-off audit: who confirmed and when, captured once here at sign-off.
+    const final = {
+      ...draft,
+      items,
+      outcome,
+      confirmedBy: currentUser.id,
+      confirmedAt: new Date().toISOString(),
+    };
     const saved = await api.submitInspection(final);
     if (ctx.task.type === "move_in") await api.saveBaselineFromInspection(saved);
     if (online) await api.syncPending(true);
@@ -186,7 +207,7 @@ export default function Review() {
 
       <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark disabled:opacity-40">
-          {submitting ? "Saving…" : hasInvalid ? `Resolve ${invalid.length} item${invalid.length === 1 ? "" : "s"} to confirm` : needsAck && !ackChosen ? "Choose sign-off to confirm" : "Confirm & save report"}
+          {submitting ? "Saving…" : hasInvalid ? `Resolve ${invalid.length} item${invalid.length === 1 ? "" : "s"} to confirm` : needsAck && !ackChosen ? "Choose sign-off to confirm" : confirmLabel}
         </button>
         <p className="mt-1 text-center text-xs text-slate-500">Nothing is saved or routed until you confirm.</p>
       </div>

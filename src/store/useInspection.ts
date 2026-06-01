@@ -52,13 +52,14 @@ interface InspectionState {
   verifyStillIssue: (itemId: string) => void;
   /** Verify an open issue: mark it resolved (fixed) by the given RA. */
   verifyResolved: (itemId: string, resolvedBy: string) => void;
-  /** Affirm the given good items as reviewed (Mark all/section good). Skips
-   *  issues, open-issue verify items, and already-confirmed items. */
-  confirmItems: (itemIds: string[], by: string) => void;
-  /** Revert the given items to not-reviewed (undo a bulk confirm). */
-  unconfirmItems: (itemIds: string[]) => void;
-  /** Reset a single item to a confirmed-good state ("Looks good after all"). */
-  confirmGoodItem: (itemId: string, by: string) => void;
+  /** Optional quick affirmation: reset every item to good. */
+  markAllGood: () => void;
+  /** Optional quick affirmation: reset a section's items to good. */
+  markSectionGood: (itemIds: string[]) => void;
+  /** Restore the given items verbatim (undo a bulk mark-good). */
+  restoreItems: (items: InspectionItem[]) => void;
+  /** Lightweight audit: record that the RA reached the review screen. */
+  markReviewed: () => void;
   setResidentAck: (ack: Inspection["residentAck"]) => void;
   setOutcome: (outcome: Inspection["outcome"]) => void;
   clear: () => void;
@@ -192,49 +193,44 @@ export const useInspection = create<InspectionState>((set, get) => ({
       return { draft };
     }),
 
-  confirmItems: (itemIds, by) =>
-    set((s) => {
-      if (!s.draft) return s;
-      const ids = new Set(itemIds);
-      const at = new Date().toISOString();
-      const draft = {
-        ...s.draft,
-        items: s.draft.items.map((it) =>
-          // Only plain, not-yet-confirmed good items; leave issues & open issues.
-          ids.has(it.itemId) && it.status === "good" && !it.openIssueRef && !it.confirmedAt
-            ? { ...it, confirmedBy: by, confirmedAt: at }
-            : it,
-        ),
-      };
-      persist(draft);
-      return { draft };
-    }),
-
-  unconfirmItems: (itemIds) =>
-    set((s) => {
-      if (!s.draft) return s;
-      const ids = new Set(itemIds);
-      const draft = {
-        ...s.draft,
-        items: s.draft.items.map((it) =>
-          ids.has(it.itemId) ? { ...it, confirmedBy: undefined, confirmedAt: undefined } : it,
-        ),
-      };
-      persist(draft);
-      return { draft };
-    }),
-
-  confirmGoodItem: (itemId, by) =>
+  markAllGood: () =>
     set((s) => {
       if (!s.draft) return s;
       const prior = s.context?.prior ?? null;
-      const at = new Date().toISOString();
+      const draft = { ...s.draft, items: s.draft.items.map((it) => freshItem(it.itemId, prior)) };
+      persist(draft);
+      return { draft };
+    }),
+
+  markSectionGood: (itemIds) =>
+    set((s) => {
+      if (!s.draft) return s;
+      const prior = s.context?.prior ?? null;
+      const ids = new Set(itemIds);
       const draft = {
         ...s.draft,
-        items: s.draft.items.map((it) =>
-          it.itemId === itemId ? { ...freshItem(itemId, prior), confirmedBy: by, confirmedAt: at } : it,
-        ),
+        items: s.draft.items.map((it) => (ids.has(it.itemId) ? freshItem(it.itemId, prior) : it)),
       };
+      persist(draft);
+      return { draft };
+    }),
+
+  restoreItems: (items) =>
+    set((s) => {
+      if (!s.draft) return s;
+      const byId = new Map(items.map((it) => [it.itemId, it]));
+      const draft = {
+        ...s.draft,
+        items: s.draft.items.map((it) => byId.get(it.itemId) ?? it),
+      };
+      persist(draft);
+      return { draft };
+    }),
+
+  markReviewed: () =>
+    set((s) => {
+      if (!s.draft || s.draft.reviewedAt) return s;
+      const draft = { ...s.draft, reviewedAt: new Date().toISOString() };
       persist(draft);
       return { draft };
     }),

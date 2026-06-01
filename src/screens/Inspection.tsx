@@ -19,15 +19,6 @@ const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
   routine: { label: "Routine", meaning: "Health and safety check." },
 };
 
-type ReviewState = "not_reviewed" | "confirmed_good" | "issue";
-
-/** The item's review state: actively confirmed vs. still the untouched default. */
-function reviewStateOf(item: InspectionItem): ReviewState {
-  if (item.status === "issue") return "issue";
-  if (item.confirmedAt || item.resolution?.resolved) return "confirmed_good";
-  return "not_reviewed";
-}
-
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
   return name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").join("").slice(0, 3);
@@ -56,8 +47,9 @@ export default function Inspection() {
   const setResidentPresent = useInspection((s) => s.setResidentPresent);
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
-  const confirmItems = useInspection((s) => s.confirmItems);
-  const unconfirmItems = useInspection((s) => s.unconfirmItems);
+  const markAllGood = useInspection((s) => s.markAllGood);
+  const markSectionGood = useInspection((s) => s.markSectionGood);
+  const restoreItems = useInspection((s) => s.restoreItems);
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
 
@@ -68,8 +60,9 @@ export default function Inspection() {
   // The item's state when the sheet opened, restored on dismiss so an
   // abandoned edit / accidental open changes nothing.
   const snapshotRef = useRef<InspectionItem | null>(null);
-  // Undo affordance for a bulk confirm: the message + the ids it confirmed.
-  const [bulkUndo, setBulkUndo] = useState<{ message: string; ids: string[] } | null>(null);
+  // Undo affordance for a bulk mark-good: the message + a snapshot of the items
+  // it changed, restored verbatim on undo.
+  const [bulkUndo, setBulkUndo] = useState<{ message: string; snapshot: InspectionItem[] } | null>(null);
   // Measured sticky-bar height so the list reserves exactly that much bottom
   // padding — content stays reachable even when the bar grows at 200% text.
   const barRef = useRef<HTMLDivElement>(null);
@@ -114,34 +107,25 @@ export default function Inspection() {
     ctx.template.sections.flatMap((s) => s.items).map((i) => [i.id, i]),
   );
   const by = currentUser?.id ?? draft.raId;
-  const allIds = draft.items.map((i) => i.itemId);
-  const totalCount = draft.items.length;
-  const flaggedCount = draft.items.filter((i) => i.status === "issue").length;
-  const notReviewedCount = draft.items.filter((i) => reviewStateOf(i) === "not_reviewed").length;
-  const reviewedCount = totalCount - notReviewedCount;
-  const canConfirm = notReviewedCount === 0;
+  const items = draft.items;
+  const flaggedCount = items.filter((i) => i.status === "issue").length;
 
-  // Items a bulk "good" affirms: untouched plain-good items (not issues, not
-  // open-issue verify items, not already confirmed).
-  const eligibleIds = (ids: string[]) =>
-    ids.filter((id) => {
-      const it = byId.get(id);
-      return !!it && !it.openIssueRef && reviewStateOf(it) === "not_reviewed";
-    });
+  // Items a bulk mark-good actually changes (so undo can restore them).
+  const touched = (it: InspectionItem) =>
+    it.status === "issue" || !!it.resolution?.resolved || !!it.carriedOver;
   function onMarkAll() {
-    const ids = eligibleIds(allIds);
-    if (ids.length === 0) return;
-    confirmItems(ids, by);
-    setBulkUndo({ message: "All items marked good", ids });
+    const snapshot = items.filter(touched);
+    markAllGood();
+    setBulkUndo({ message: "All items marked good", snapshot });
   }
   function onMarkSection(ids: string[]) {
-    const eligible = eligibleIds(ids);
-    if (eligible.length === 0) return;
-    confirmItems(eligible, by);
-    setBulkUndo({ message: "Section marked good", ids: eligible });
+    const set = new Set(ids);
+    const snapshot = items.filter((it) => set.has(it.itemId) && touched(it));
+    markSectionGood(ids);
+    setBulkUndo({ message: "Section marked good", snapshot });
   }
   function undoBulk() {
-    if (bulkUndo) unconfirmItems(bulkUndo.ids);
+    if (bulkUndo) restoreItems(bulkUndo.snapshot);
     setBulkUndo(null);
   }
 
@@ -216,15 +200,12 @@ export default function Inspection() {
       <div style={{ paddingBottom: barHeight }}>
         {ctx.template.sections.map((section) => {
           const secTotal = section.items.length;
-          const secReviewed = section.items.filter((i) => {
-            const it = byId.get(i.id);
-            return it && reviewStateOf(it) !== "not_reviewed";
-          }).length;
+          const secGood = section.items.filter((i) => byId.get(i.id)?.status !== "issue").length;
           return (
           <section key={section.id}>
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
               <h2 className="text-sm font-bold text-slate-700">
-                {section.label} <span className="font-medium text-slate-500">· {secReviewed} of {secTotal}</span>
+                {section.label} <span className="font-medium text-slate-500">· {secGood} of {secTotal} good</span>
               </h2>
               <button
                 type="button"
@@ -318,21 +299,17 @@ export default function Inspection() {
                   );
                 }
 
-                // GOOD ROW — calm default. not_reviewed: name + a tap cue, no
-                // check. confirmed_good: a muted leading check (it is now done).
-                // The whole row opens the sheet either way.
-                const confirmed = reviewStateOf(item) === "confirmed_good";
+                // GOOD ROW — the calm, zero-touch default: name + a tap-to-flag
+                // cue, no check and no "needs review" state. The whole row opens
+                // the sheet to flag a problem.
                 return (
                   <li key={t.id}>
                     <button
                       type="button"
                       onClick={() => openSheet(t.id, item)}
-                      aria-label={`${t.label}, ${confirmed ? "confirmed good" : "not yet reviewed"}`}
+                      aria-label={`${t.label}, good`}
                       className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50 active:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                     >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
-                        {confirmed && <CheckIcon className="h-5 w-5 text-slate-500" />}
-                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-slate-900">{t.label}</span>
                         {baselineNote}
@@ -366,18 +343,14 @@ export default function Inspection() {
           </div>
         )}
         <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
-          {reviewedCount} of {totalCount} reviewed · {flaggedCount} issue{flaggedCount === 1 ? "" : "s"}
+          {flaggedCount === 0
+            ? "All items good"
+            : `${flaggedCount} issue${flaggedCount === 1 ? "" : "s"} flagged`}
         </p>
         <button
           type="button"
-          disabled={!canConfirm}
-          aria-disabled={!canConfirm}
           onClick={() => navigate(`/task/${taskId}/review`)}
-          className={`min-h-12 w-full rounded-xl text-base font-semibold ${
-            canConfirm
-              ? "bg-brand-gradient text-white hover:bg-brand-gradient-dark"
-              : "cursor-not-allowed border border-slate-300 bg-white text-slate-400"
-          }`}
+          className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark"
         >
           Review &amp; confirm
         </button>
