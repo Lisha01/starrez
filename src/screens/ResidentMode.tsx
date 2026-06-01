@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useInspection } from "@/store/useInspection";
 import { TYPE_LABEL, SEVERITY_LABEL, RESPONSIBILITY_LABEL } from "@/lib/labels";
 import { PersonIcon } from "@/components/icons";
+import AnnotatedPhoto from "@/components/AnnotatedPhoto";
 
 /**
  * Constrained hand-off (PRD §7.4). Shows ONLY the current issue and a comment
@@ -56,7 +57,7 @@ export default function ResidentMode() {
               <ul className="mt-3 grid grid-cols-3 gap-2">
                 {item.photos.map((p) => (
                   <li key={p.id}>
-                    <img src={p.imageDataUrl} alt={p.caption || "Inspection photo"} className="aspect-square w-full rounded-lg border border-slate-200 object-cover" />
+                    <AnnotatedPhoto src={p.imageDataUrl} alt={p.caption || "Inspection photo"} annotations={p.annotations} className="w-full" />
                   </li>
                 ))}
               </ul>

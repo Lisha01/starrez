@@ -94,13 +94,19 @@ export type IssueType = "damage" | "maintenance" | "cleanliness";
 export type Responsibility = "resident" | "property";
 export type Severity = "minor" | "moderate" | "severe";
 
-export type AnnotationKind = "draw" | "marker";
+export type AnnotationKind = "draw" | "marker" | "arrow";
 
 export interface Annotation {
   kind: AnnotationKind;
-  /** Normalised 0..1 coordinates so annotations scale with the image. */
+  /**
+   * Normalised 0..1 coordinates so annotations scale with the image.
+   * draw: the freehand path. marker: a single anchor point.
+   * arrow: [tail, head].
+   */
   points: { x: number; y: number }[];
   label?: string;
+  /** Stroke / marker colour (hex). Defaults to the issue red when absent. */
+  color?: string;
 }
 
 export interface Photo {
@@ -109,6 +115,13 @@ export interface Photo {
   caption: string;
   annotations: Annotation[];
   timestamp: string; // ISO — defensibility
+}
+
+/** Resolution metadata recorded when an open issue is verified as fixed. */
+export interface ItemResolution {
+  resolved: boolean;
+  resolvedBy: string; // RA user id
+  resolvedAt: string; // ISO
 }
 
 export interface InspectionItem {
@@ -124,6 +137,17 @@ export interface InspectionItem {
   residentComment: string;
   /** Confirmed routing on the review screen. */
   routedTo: "charge" | "work_order" | null;
+  /**
+   * The open issue carried from the last inspection that this item is
+   * verifying. Its presence puts the item into "verify mode": it has no
+   * pre-selected status and asks "Is it still an issue?" instead of the
+   * generic Good / Issue / N-A control.
+   */
+  openIssueRef?: PriorFlaggedItem;
+  /** Set when the RA confirms the prior open issue is still present this time. */
+  carriedOver?: boolean;
+  /** Set when the RA marks the prior open issue resolved at this inspection. */
+  resolution?: ItemResolution | null;
 }
 
 export type Outcome =

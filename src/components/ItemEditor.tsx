@@ -4,6 +4,8 @@ import { TYPE_OPTIONS, SEVERITY_OPTIONS } from "@/lib/labels";
 import PillGroup from "./PillGroup";
 import Toggle from "./Toggle";
 import PhotoMarkup from "./PhotoMarkup";
+import AnnotatedPhoto from "./AnnotatedPhoto";
+import RequiredMark from "./RequiredMark";
 import { CameraIcon, AlertIcon } from "./icons";
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -22,6 +24,9 @@ interface Props {
   /** Only move-out inspections decide charges (move-in sets the baseline;
       routine is upkeep). When false, the Chargeable control is hidden. */
   chargeableAllowed: boolean;
+  /** When the item carries a prior issue forward, show the "update if changed"
+      affordance and prompt for fresh evidence. */
+  carriedOver?: boolean;
   onPatch: (patch: Partial<InspectionItem>) => void;
   onOpenResidentMode: () => void;
   /** Collapse the item to its summary chip (only called once valid). */
@@ -40,6 +45,7 @@ export default function ItemEditor({
   template,
   residentPresent,
   chargeableAllowed,
+  carriedOver = false,
   onPatch,
   onOpenResidentMode,
   onSave,
@@ -89,15 +95,24 @@ export default function ItemEditor({
 
   return (
     <div className="space-y-4 border-t border-slate-200 bg-slate-50 p-4">
+      {carriedOver && (
+        <p className="rounded-lg bg-amber-100 p-2 text-xs font-medium text-amber-900">
+          Carried over from the last inspection — the prior details are pre-filled. Update any field
+          that has changed, and add a fresh photo for this inspection.
+        </p>
+      )}
+
       {/* 1. Description — the primary question */}
       <div>
         <label htmlFor={descId} className="mb-1.5 block text-sm font-semibold text-slate-900">
           What&apos;s the problem?
+          <RequiredMark />
         </label>
         <select
           id={descId}
           value={item.description}
           onChange={(e) => onPatch({ description: e.target.value })}
+          aria-required="true"
           aria-invalid={triedSave && missingDesc}
           className={`min-h-11 w-full rounded-lg border bg-white px-3 text-sm ${
             triedSave && missingDesc ? "border-issue" : "border-slate-300"
@@ -134,8 +149,14 @@ export default function ItemEditor({
         />
       )}
 
-      {/* 5. Photo — quiet, low-emphasis */}
+      {/* 5. Photo — quiet, low-emphasis (required once chargeable) */}
       <div>
+        {item.chargeable && (
+          <p className="mb-1.5 text-sm font-medium text-slate-700">
+            Photo
+            <RequiredMark />
+          </p>
+        )}
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
@@ -160,10 +181,15 @@ export default function ItemEditor({
                 <button
                   type="button"
                   onClick={() => setMarkup({ mode: "edit", photo })}
-                  className="block w-full overflow-hidden rounded-lg border border-slate-300"
+                  className="block w-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   aria-label={`Edit photo: ${photo.caption || "no caption"}`}
                 >
-                  <img src={photo.imageDataUrl} alt={photo.caption || "Inspection photo"} className="aspect-square w-full object-cover" />
+                  <AnnotatedPhoto
+                    src={photo.imageDataUrl}
+                    alt={photo.caption || "Inspection photo"}
+                    annotations={photo.annotations}
+                    className="w-full"
+                  />
                 </button>
                 <p className="truncate text-xs text-slate-500">{photo.caption || "No caption"}</p>
                 <button type="button" onClick={() => onPatch({ photos: item.photos.filter((p) => p.id !== photo.id) })} className="text-xs font-semibold text-issue hover:underline">

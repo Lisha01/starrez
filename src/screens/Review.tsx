@@ -6,6 +6,8 @@ import { computeOutcome, buildSummary } from "@/lib/outcome";
 import { validateItem } from "@/lib/validation";
 import { TYPE_LABEL, SEVERITY_LABEL, RESPONSIBILITY_LABEL } from "@/lib/labels";
 import { usePageChrome } from "@/hooks/usePageChrome";
+import AnnotatedPhoto from "@/components/AnnotatedPhoto";
+import RequiredMark from "@/components/RequiredMark";
 import * as api from "@/services/api";
 import type { InspectionItem, Outcome } from "@/types";
 import Segmented from "@/components/Segmented";
@@ -55,7 +57,9 @@ export default function Review() {
   const outcome = computeOutcome(draft.items);
   const summary = buildSummary(draft.items, labelOf);
   const issues = draft.items.filter((i) => i.status === "issue");
-  const invalid = issues.filter((i) => !validateItem(i).valid);
+  // Includes flagged items missing required fields AND open issues the RA hasn't
+  // yet verified (still-an-issue / fixed) — both block confirm.
+  const invalid = draft.items.filter((i) => !validateItem(i).valid);
   const hasInvalid = invalid.length > 0;
 
   const needsAck = draft.residentPresent;
@@ -116,9 +120,11 @@ export default function Review() {
                   </p>
                   {item.description && <p className="mt-1 text-sm text-slate-800">{item.description}</p>}
                   {item.photos.length > 0 && (
-                    <ul className="mt-2 flex gap-2">
+                    <ul className="mt-2 flex flex-wrap gap-2">
                       {item.photos.map((p) => (
-                        <li key={p.id}><img src={p.imageDataUrl} alt={p.caption || "Inspection photo"} className="h-14 w-14 rounded-lg border border-slate-200 object-cover" /></li>
+                        <li key={p.id}>
+                          <AnnotatedPhoto src={p.imageDataUrl} alt={p.caption || "Inspection photo"} annotations={p.annotations} className="w-20" />
+                        </li>
                       ))}
                     </ul>
                   )}
@@ -161,7 +167,10 @@ export default function Review() {
 
       {needsAck && (
         <section className="rounded-xl border border-slate-200 p-4">
-          <h2 className="font-bold text-slate-900">Resident sign-off</h2>
+          <h2 className="font-bold text-slate-900">
+            Resident sign-off
+            <RequiredMark />
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
             In plain words: this room was assessed as <strong>{outcome.toLowerCase()}</strong>. {summary} Please confirm whether you agree.
           </p>

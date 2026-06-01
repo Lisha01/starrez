@@ -11,6 +11,7 @@ import { Loading, ErrorState } from "@/components/States";
 import { TypeTag, RecurringBadge } from "@/components/badges";
 import { PriorIssueDetail } from "@/components/PriorIssue";
 import Toggle from "@/components/Toggle";
+import RequiredMark from "@/components/RequiredMark";
 import Modal from "@/components/Modal";
 import { ChevronDown, PersonIcon } from "@/components/icons";
 
@@ -233,10 +234,12 @@ function AccessModal({
       </p>
       <label className="mt-3 block text-sm font-medium text-slate-700">
         Reason
+        <RequiredMark />
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={2}
+          aria-required="true"
           className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm"
           placeholder="e.g. No answer, door double-locked"
         />

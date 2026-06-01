@@ -5,6 +5,7 @@ import { usePageChrome } from "@/hooks/usePageChrome";
 import { buildComparison } from "@/lib/comparison";
 import { TYPE_LABEL, SEVERITY_LABEL } from "@/lib/labels";
 import { formatDateTime } from "@/lib/dates";
+import AnnotatedPhoto from "@/components/AnnotatedPhoto";
 import * as api from "@/services/api";
 import type { ItemStatus } from "@/types";
 import { Loading, ErrorState } from "@/components/States";
@@ -81,8 +82,8 @@ export default function Comparison() {
             {r.photos.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-3">
                 {r.photos.map((p) => (
-                  <li key={p.id} className="w-16">
-                    <img src={p.imageDataUrl} alt={p.caption || "Inspection photo"} className="h-16 w-16 rounded-lg border border-slate-200 object-cover" />
+                  <li key={p.id} className="w-20">
+                    <AnnotatedPhoto src={p.imageDataUrl} alt={p.caption || "Inspection photo"} annotations={p.annotations} className="w-full" />
                     <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{formatDateTime(p.timestamp)}</p>
                   </li>
                 ))}
