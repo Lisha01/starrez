@@ -56,6 +56,7 @@ export default function Inspection() {
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
   const confirmItems = useInspection((s) => s.confirmItems);
+  const unconfirmItems = useInspection((s) => s.unconfirmItems);
   const confirmGoodItem = useInspection((s) => s.confirmGoodItem);
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
@@ -67,10 +68,19 @@ export default function Inspection() {
   // The item's state when the sheet opened, restored on dismiss so an
   // abandoned edit / accidental open changes nothing.
   const snapshotRef = useRef<InspectionItem | null>(null);
+  // Undo affordance for a bulk confirm: the message + the ids it confirmed.
+  const [bulkUndo, setBulkUndo] = useState<{ message: string; ids: string[] } | null>(null);
 
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
   }, [ctx]);
+
+  // The undo affordance is brief — clear it after a few seconds.
+  useEffect(() => {
+    if (!bulkUndo) return;
+    const id = setTimeout(() => setBulkUndo(null), 6000);
+    return () => clearTimeout(id);
+  }, [bulkUndo]);
 
   usePageChrome(ctx ? `Room ${ctx.room.number} · Inspect` : "Inspection", {
     subtitle: "Silence means good — tap an item to flag a problem",
@@ -103,10 +113,20 @@ export default function Inspection() {
       return !!it && !it.openIssueRef && reviewStateOf(it) === "not_reviewed";
     });
   function onMarkAll() {
-    confirmItems(eligibleIds(allIds), by);
+    const ids = eligibleIds(allIds);
+    if (ids.length === 0) return;
+    confirmItems(ids, by);
+    setBulkUndo({ message: "All items marked good", ids });
   }
   function onMarkSection(ids: string[]) {
-    confirmItems(eligibleIds(ids), by);
+    const eligible = eligibleIds(ids);
+    if (eligible.length === 0) return;
+    confirmItems(eligible, by);
+    setBulkUndo({ message: "Section marked good", ids: eligible });
+  }
+  function undoBulk() {
+    if (bulkUndo) unconfirmItems(bulkUndo.ids);
+    setBulkUndo(null);
   }
 
   // The item currently being edited in the sheet, and its context.
@@ -183,9 +203,10 @@ export default function Inspection() {
               <button
                 type="button"
                 onClick={() => onMarkSection(section.items.map((i) => i.id))}
-                className="min-h-9 rounded-md px-2 text-xs font-semibold text-brand hover:bg-brand-50"
+                className="inline-flex min-h-9 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
-                Mark section good
+                <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Section good
               </button>
             </div>
             <ul className="divide-y divide-slate-200">
@@ -301,6 +322,21 @@ export default function Inspection() {
       </div>
 
       <div className="sticky bottom-0 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {bulkUndo && (
+          <div
+            role="status"
+            className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white"
+          >
+            <span>{bulkUndo.message}</span>
+            <button
+              type="button"
+              onClick={undoBulk}
+              className="min-h-9 shrink-0 px-1 font-bold text-white underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Undo
+            </button>
+          </div>
+        )}
         <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
           {notReviewedCount > 0
             ? `${notReviewedCount} not yet reviewed`
