@@ -13,7 +13,7 @@ import type {
 } from "@/types";
 import { db } from "./schema";
 
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 
 // --- shared description library (configured in StarRez Web in production) -----
 
@@ -223,6 +223,49 @@ export function createSeed(): SeedData {
     confirmedAt: "2026-06-01T08:18:00.000Z",
   }));
 
+  // Demo states for the current RA (Alex): two move-outs already inspected
+  // (viewable as done), one room that couldn't be accessed (skipped), and five
+  // more rooms with a move-in baseline on record (shown "baseline ready").
+  const allTasks = [...h.tasks, ...m.tasks];
+  const taskByRoom = new Map(allTasks.map((t) => [t.roomId, t]));
+
+  const DONE_ROOMS = ["r_g04", "r_102"];
+  for (const roomId of DONE_ROOMS) {
+    const t = taskByRoom.get(roomId);
+    if (t) t.status = "complete";
+  }
+  const skippedTask = taskByRoom.get("r_g03");
+  if (skippedTask) {
+    skippedTask.status = "could_not_access";
+    skippedTask.reason = "No answer; door double-locked.";
+  }
+
+  const EXTRA_BASELINE = ["r_g01", "r_g02", "r_104", "r_103", "r_m01"];
+  const extraBaselines: Baseline[] = [];
+  for (const roomId of EXTRA_BASELINE) {
+    const t = taskByRoom.get(roomId);
+    if (t) t.flags.baselineReady = true;
+    extraBaselines.push({ roomId, inspectionId: `baseline_${roomId}`, date: "2025-09-01", items: {} });
+  }
+
+  const ra1Inspections: Inspection[] = DONE_ROOMS.map((roomId, i) => ({
+    id: `insp_seed_ra1_${i}`,
+    taskId: `task_${roomId}`,
+    roomId,
+    raId: "u_ra1",
+    type: "move_out",
+    startedAt: "2026-06-02T07:30:00.000Z",
+    residentPresent: false,
+    items: [],
+    outcome: "Pass",
+    residentAck: "not_present",
+    submitStatus: "submitted",
+    syncStatus: "synced",
+    reviewedAt: "2026-06-02T07:45:00.000Z",
+    confirmedBy: "u_ra1",
+    confirmedAt: "2026-06-02T07:46:00.000Z",
+  }));
+
   const priorInspections: PriorInspection[] = [
     {
       id: "prior_101",
@@ -260,9 +303,9 @@ export function createSeed(): SeedData {
     residents: [...h.residents, ...m.residents],
     templates: TEMPLATES,
     tasks: [...h.tasks, ...m.tasks],
-    baselines: [...h.baselines, ...m.baselines],
+    baselines: [...h.baselines, ...m.baselines, ...extraBaselines],
     priorInspections,
-    inspections: seededInspections,
+    inspections: [...seededInspections, ...ra1Inspections],
   };
 }
 

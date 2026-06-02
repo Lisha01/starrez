@@ -10,7 +10,7 @@ import type { TaskType } from "@/types";
 import { Loading } from "@/components/States";
 import { RecurringBadge, TypeLabel, AccentBar, TYPE_STYLE } from "@/components/badges";
 import Modal from "@/components/Modal";
-import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, FilterIcon } from "@/components/icons";
+import { ChevronRight, PlayIcon, SearchIcon, CloseIcon, CheckIcon, FilterIcon, SkipIcon } from "@/components/icons";
 
 const FILTER_GROUPS: { title: string; chips: { key: string; label: string }[] }[] = [
   { title: "Status", chips: [{ key: "remaining", label: "Remaining" }, { key: "skipped", label: "Skipped" }] },
@@ -83,6 +83,15 @@ export default function Queue() {
     });
   }
 
+  // Open a task — a completed move-out shows its comparison report; everything
+  // else opens the task context.
+  const openTask = (q: QueueTask) =>
+    navigate(
+      q.task.status === "complete" && q.task.type === "move_out"
+        ? `/task/${q.task.id}/comparison`
+        : `/task/${q.task.id}`,
+    );
+
   if (queue === undefined) return <Loading />;
 
   const searching = search.trim().length > 0;
@@ -143,7 +152,7 @@ export default function Queue() {
       {searching ? (
         <ul className="divide-y divide-slate-100">
           {filtered.map((q) => (
-            <TaskRow key={q.task.id} q={q} onOpen={() => navigate(`/task/${q.task.id}`)} />
+            <TaskRow key={q.task.id} q={q} onOpen={() => openTask(q)} />
           ))}
         </ul>
       ) : (
@@ -157,7 +166,7 @@ export default function Queue() {
               </h3>
               <ul className="divide-y divide-slate-100">
                 {f.tasks.map((q) => (
-                  <TaskRow key={q.task.id} q={q} onOpen={() => navigate(`/task/${q.task.id}`)} />
+                  <TaskRow key={q.task.id} q={q} onOpen={() => openTask(q)} />
                 ))}
               </ul>
             </section>
@@ -254,10 +263,39 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
     );
   }
 
+  // Skipped / couldn't-access tasks stay in the list as a muted line so the RA
+  // can still see and reopen them.
+  if (q.task.status === "skipped" || q.task.status === "could_not_access") {
+    const label = q.task.status === "could_not_access" ? "No access" : "Skipped";
+    return (
+      <li>
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Room ${q.room.number}, ${t.word}, ${label}${q.task.reason ? `, ${q.task.reason}` : ""}, open`}
+          className="flex w-full items-stretch gap-3 px-4 py-3 text-left hover:bg-slate-50"
+        >
+          <AccentBar type={q.task.type} muted />
+          <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 text-slate-500">
+            <span className="flex items-center gap-2">
+              <span className="font-medium">Room {q.room.number}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                <SkipIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {label}
+              </span>
+            </span>
+            {q.task.reason && <span className="truncate text-xs">{q.task.reason}</span>}
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 self-center text-slate-400" />
+        </button>
+      </li>
+    );
+  }
+
   const inProgress = q.task.status === "in_progress";
   const detail = [`Stop ${q.task.routeOrder}`];
   if (inProgress) detail.push("in progress");
-  if (q.task.flags.baselineReady && q.task.type === "move_out") detail.push("baseline ready");
+  if (q.task.flags.baselineReady) detail.push("baseline ready");
 
   return (
     <li>
