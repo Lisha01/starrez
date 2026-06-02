@@ -29,7 +29,7 @@ export default function BuildingPicker() {
             <button
               type="button"
               onClick={() => navigate(`/b/${building.id}`)}
-              className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left hover:border-brand hover:bg-brand-50"
+              className="flex w-full items-center gap-3 rounded-xl border border-slate-200 p-4 text-left hover:border-good hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900">{building.name}</p>
