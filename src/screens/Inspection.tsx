@@ -93,24 +93,9 @@ export default function Inspection() {
   const [discardId, setDiscardId] = useState<string | null>(null);
   // All-good sections collapse; this holds the ones the RA manually expanded.
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set());
-  // Measured sticky-bar height so the list reserves matching bottom padding —
-  // content stays reachable even when the bar grows at 200% text.
-  const barRef = useRef<HTMLDivElement>(null);
-  const [barHeight, setBarHeight] = useState(112);
-
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
   }, [ctx]);
-
-  useEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-    const measure = () => setBarHeight(el.offsetHeight);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // The undo affordance is brief — clear it after a few seconds.
   useEffect(() => {
@@ -215,7 +200,8 @@ export default function Inspection() {
   const typeInfo = TYPE_MEANING[ctx.task.type];
 
   return (
-    <div>
+    <div className="flex min-h-full flex-col">
+      <div className="flex-1">
       {/* Context strip — what this inspection is for, plus resident presence. */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
         <p className="min-w-0 text-xs leading-snug">
@@ -248,7 +234,7 @@ export default function Inspection() {
         </button>
       </div>
 
-      <div style={{ paddingBottom: barHeight }}>
+      <div>
         {ctx.template.sections.map((section) => {
           const secItems = section.items.map((i) => byId.get(i.id)).filter(Boolean) as InspectionItem[];
           const secTotal = section.items.length;
@@ -409,8 +395,9 @@ export default function Inspection() {
           );
         })}
       </div>
+      </div>
 
-      <div ref={barRef} className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {bulkUndo && (
           <div role="status" className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
             <span>{bulkUndo.message}</span>
