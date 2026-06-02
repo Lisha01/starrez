@@ -219,7 +219,7 @@ export default function Inspection() {
                     onClick={() => toggleSection(section.id)}
                     aria-expanded={!collapsed}
                     aria-label={`${collapsed ? "Expand" : "Collapse"} ${section.label}, all good`}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-ok hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-good hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     Section good
