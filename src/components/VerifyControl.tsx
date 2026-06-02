@@ -61,7 +61,7 @@ export default function VerifyControl({
           type="button"
           aria-pressed={state === "issue"}
           onClick={onStillIssue}
-          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
             state === "issue"
               ? "border-2 border-issue bg-issue font-bold text-white"
               : "border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50"
@@ -74,9 +74,9 @@ export default function VerifyControl({
           type="button"
           aria-pressed={state === "fixed"}
           onClick={onFixed}
-          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
             state === "fixed"
-              ? "border-2 border-ok bg-green-50 font-bold text-green-800"
+              ? "border-2 border-good bg-blue-50 font-bold text-good"
               : "border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50"
           }`}
         >
@@ -86,7 +86,7 @@ export default function VerifyControl({
       </div>
 
       {state === "fixed" && (
-        <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-green-800">
+        <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-good">
           <CheckIcon className="h-4 w-4" />
           Fixed · verified by {resolvedByLabel ?? "RA"}
         </p>

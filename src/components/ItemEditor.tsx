@@ -187,7 +187,7 @@ export default function ItemEditor({
                 <button
                   type="button"
                   onClick={() => setMarkup({ mode: "edit", photo })}
-                  className="block w-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="block w-full rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
                   aria-label={`Edit photo: ${photo.caption || "no caption"}`}
                 >
                   <AnnotatedPhoto

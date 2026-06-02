@@ -29,7 +29,7 @@ export default function PillGroup<T extends string>({ label, options, value, onC
             onClick={() => onChange(opt.value)}
             className={`min-h-11 rounded-full border px-3.5 text-sm transition-colors ${
               selected
-                ? "border-brand bg-brand-50 font-semibold text-brand"
+                ? "border-good bg-blue-50 font-semibold text-good"
                 : "border-slate-300 font-medium text-slate-700 hover:bg-slate-50"
             }`}
           >

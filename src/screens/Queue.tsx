@@ -203,7 +203,7 @@ export default function Queue() {
                       aria-pressed={on}
                       onClick={() => toggleChip(key)}
                       className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${
-                        on ? "border-brand bg-brand text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"
+                        on ? "border-good bg-good text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"
                       }`}
                     >
                       {label}

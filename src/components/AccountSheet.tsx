@@ -38,7 +38,7 @@ export default function AccountSheet({ open, onClose }: { open: boolean; onClose
                   aria-pressed={active}
                   onClick={() => setRole(role)}
                   className={`min-h-10 rounded-md px-2 text-sm font-semibold ${
-                    active ? "bg-brand text-white" : "text-slate-700 hover:bg-white"
+                    active ? "bg-good text-white" : "text-slate-700 hover:bg-white"
                   }`}
                 >
                   {label}

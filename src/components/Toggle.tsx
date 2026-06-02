@@ -45,7 +45,7 @@ export default function Toggle({
           aria-label={label}
           onClick={() => onChange(!checked)}
           className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
-            checked ? "bg-brand" : "bg-slate-300"
+            checked ? "bg-good" : "bg-slate-300"
           }`}
         >
           <span

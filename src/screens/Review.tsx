@@ -196,7 +196,7 @@ export default function Review() {
             In plain words: this room was assessed as <strong>{outcome.toLowerCase()}</strong>. {summary} Please confirm whether you agree.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button type="button" aria-pressed={draft.residentAck === "agreed"} onClick={() => setResidentAck("agreed")} className={`min-h-11 rounded-lg border font-semibold ${draft.residentAck === "agreed" ? "border-ok bg-ok text-white" : "border-slate-300 text-slate-700"}`}>Agree</button>
+            <button type="button" aria-pressed={draft.residentAck === "agreed"} onClick={() => setResidentAck("agreed")} className={`min-h-11 rounded-lg border font-semibold ${draft.residentAck === "agreed" ? "border-good bg-good text-white" : "border-slate-300 text-slate-700"}`}>Agree</button>
             <button type="button" aria-pressed={draft.residentAck === "disagreed"} onClick={() => setResidentAck("disagreed")} className={`min-h-11 rounded-lg border font-semibold ${draft.residentAck === "disagreed" ? "border-issue bg-issue text-white" : "border-slate-300 text-slate-700"}`}>Disagree</button>
           </div>
           {draft.residentAck === "disagreed" && (

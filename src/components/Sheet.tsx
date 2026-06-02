@@ -83,7 +83,7 @@ export default function Sheet({ open, title, onClose, children }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-1 flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="-mr-1 flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
           >
             <CloseIcon className="h-5 w-5" />
           </button>

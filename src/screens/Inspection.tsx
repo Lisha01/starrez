@@ -31,7 +31,6 @@ function reviewStateOf(item: InspectionItem): ReviewState {
   return "not_reviewed";
 }
 
-/** A small filled flag glyph (no shared-icon change needed). */
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
   return name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").join("").slice(0, 3);
@@ -171,8 +170,8 @@ export default function Inspection() {
           onClick={() => setResidentPresent(!draft.residentPresent)}
           aria-pressed={draft.residentPresent}
           title="Resident present — enables resident comments and the sign-off step"
-          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-            draft.residentPresent ? "bg-brand-50 text-brand" : "bg-slate-200 text-slate-600"
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
+            draft.residentPresent ? "bg-blue-50 text-good" : "bg-slate-200 text-slate-600"
           }`}
         >
           <PersonIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -202,7 +201,7 @@ export default function Inspection() {
                     onClick={() => toggleSection(section.id)}
                     aria-expanded={!collapsed}
                     aria-label={`${collapsed ? "Expand" : "Collapse"} ${section.label}, all good`}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-good hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-good hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
                   >
                     <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     Section good
@@ -212,7 +211,7 @@ export default function Inspection() {
                   <button
                     type="button"
                     onClick={() => onMarkSection(section.items.map((i) => i.id))}
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-good focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
                   >
                     <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     Section good
@@ -267,7 +266,7 @@ export default function Inspection() {
                               <button
                                 type="button"
                                 onClick={() => openSheet(t.id, null)}
-                                className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-brand hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                                className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-good hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
                               >
                                 Edit issue details
                               </button>

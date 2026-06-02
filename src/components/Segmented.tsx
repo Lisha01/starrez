@@ -32,7 +32,7 @@ export default function Segmented<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`min-h-11 rounded-md px-2 text-sm font-semibold transition-colors ${
               active
-                ? "bg-brand text-white shadow-sm"
+                ? "bg-good text-white shadow-sm"
                 : "text-slate-700 hover:bg-white"
             }`}
           >
