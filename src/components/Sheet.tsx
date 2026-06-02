@@ -88,7 +88,7 @@ export default function Sheet({ open, title, onClose, children }: Props) {
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

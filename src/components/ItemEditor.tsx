@@ -100,7 +100,7 @@ export default function ItemEditor({
   }
 
   return (
-    <div className="space-y-4 bg-slate-50 p-4">
+    <div className="space-y-4 bg-slate-50 px-4 pt-4">
       {carriedOver && (
         <p className="rounded-lg bg-amber-100 p-2 text-xs font-medium text-amber-900">
           Carried over from the last inspection — the prior details are pre-filled. Update any field
@@ -234,9 +234,9 @@ export default function ItemEditor({
           <AddLink label="Add resident comment" onClick={onOpenResidentMode} />
         ))}
 
-      {/* Per-item actions — a quiet grey ghost Cancel that dismisses without
-          flagging, and an outlined Save that commits the item as an issue. */}
-      <div className="flex gap-2">
+      {/* Per-item actions — sticky to the bottom of the sheet even when the
+          content scrolls. Grey ghost Cancel dismisses; outlined Save commits. */}
+      <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-slate-200 bg-slate-50 px-4 pt-3 pb-4">
         <button
           type="button"
           onClick={onSecondary}
