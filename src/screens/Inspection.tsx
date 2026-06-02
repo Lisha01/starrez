@@ -339,16 +339,20 @@ export default function Inspection() {
                             )}
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div
+                            role="group"
+                            aria-label={`Status for ${t.label}`}
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100 p-1"
+                          >
                             <button
                               type="button"
                               onClick={() => onGood(item)}
                               aria-pressed={state === "good"}
                               aria-label={`Mark ${t.label} good`}
-                              className={`flex h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
+                              className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
                                 state === "good"
-                                  ? "border-good bg-good text-white"
-                                  : "border-slate-300 text-slate-600 hover:border-good hover:bg-blue-50 hover:text-good"
+                                  ? "bg-good text-white shadow-sm"
+                                  : "text-slate-600 hover:bg-blue-50 hover:text-good"
                               }`}
                             >
                               <CheckIcon className="h-4 w-4" />
@@ -359,10 +363,10 @@ export default function Inspection() {
                               onClick={() => openSheet(t.id, item)}
                               aria-pressed={state === "issue"}
                               aria-label={`Flag ${t.label}`}
-                              className={`flex h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-issue ${
+                              className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-issue ${
                                 state === "issue"
-                                  ? "border-issue bg-issue text-white"
-                                  : "border-slate-300 text-slate-600 hover:border-issue hover:bg-red-50 hover:text-issue"
+                                  ? "bg-issue text-white shadow-sm"
+                                  : "text-slate-600 hover:bg-red-50 hover:text-issue"
                               }`}
                             >
                               <AlertIcon className="h-4 w-4" />
