@@ -61,6 +61,8 @@ interface InspectionState {
   confirmGoodItem: (itemId: string, by: string) => void;
   /** Lightweight audit: record that the RA reached the review screen. */
   markReviewed: () => void;
+  /** Optional free-text note left at review. */
+  setNote: (note: string) => void;
   setResidentAck: (ack: Inspection["residentAck"]) => void;
   setOutcome: (outcome: Inspection["outcome"]) => void;
   clear: () => void;
@@ -245,6 +247,14 @@ export const useInspection = create<InspectionState>((set, get) => ({
     set((s) => {
       if (!s.draft || s.draft.reviewedAt) return s;
       const draft = { ...s.draft, reviewedAt: new Date().toISOString() };
+      persist(draft);
+      return { draft };
+    }),
+
+  setNote: (note) =>
+    set((s) => {
+      if (!s.draft) return s;
+      const draft = { ...s.draft, note };
       persist(draft);
       return { draft };
     }),

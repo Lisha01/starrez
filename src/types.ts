@@ -181,6 +181,9 @@ export interface Inspection {
   residentAck: ResidentAck;
   submitStatus: SubmitStatus;
   syncStatus: SyncStatus;
+  /** Optional free-text note the RA leaves at review (e.g. context for a future
+   *  inspection). Never required; does not affect the outcome. */
+  note?: string;
   /** Lightweight audit: when the RA reached the review screen. */
   reviewedAt?: string;
   /** Sign-off audit — who confirmed the inspection and when (captured once at

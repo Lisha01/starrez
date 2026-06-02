@@ -36,6 +36,7 @@ export default function Review() {
   const updateItem = useInspection((s) => s.updateItem);
   const setResidentAck = useInspection((s) => s.setResidentAck);
   const setOutcome = useInspection((s) => s.setOutcome);
+  const setNote = useInspection((s) => s.setNote);
   const markReviewed = useInspection((s) => s.markReviewed);
   const clear = useInspection((s) => s.clear);
   const [submitting, setSubmitting] = useState(false);
@@ -180,6 +181,24 @@ export default function Review() {
       <button type="button" onClick={() => navigate(`/task/${taskId}/inspect`)} className="min-h-11 w-full rounded-xl border border-slate-300 font-semibold text-slate-700">
         Edit checklist
       </button>
+
+      {/* Optional note for the record — never required, doesn't affect the outcome. */}
+      <section className="rounded-xl border border-slate-200 p-4">
+        <label htmlFor="ra-note" className="block text-sm font-semibold text-slate-900">
+          Note <span className="font-normal text-slate-500">(optional)</span>
+        </label>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Context for the record or a future inspection — not a charge or work order.
+        </p>
+        <textarea
+          id="ra-note"
+          value={draft.note ?? ""}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          placeholder="e.g. Room kept untidy — watch for damage at move-out."
+          className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-good"
+        />
+      </section>
 
       {needsAck && (
         <section className="rounded-xl border border-slate-200 p-4">
