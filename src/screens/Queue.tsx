@@ -240,24 +240,30 @@ function TaskRow({ q, onOpen }: { q: QueueTask; onOpen: () => void }) {
   const t = TYPE_STYLE[q.task.type];
   const recurring = q.task.flags.recurring;
 
-  // Completed tasks collapse to a compact, muted single line.
+  // Completed tasks stay in the list at the same height as active rows, still
+  // openable so the RA can reopen a room to recheck it.
   if (q.task.status === "complete") {
     return (
       <li>
         <button
           type="button"
           onClick={onOpen}
-          aria-label={`Room ${q.room.number}, ${t.word}, complete, open`}
-          className="flex w-full items-stretch gap-3 px-4 py-3 text-left hover:bg-slate-50"
+          aria-label={`Room ${q.room.number}, ${t.word}, complete, open to review`}
+          className="flex w-full items-stretch gap-3 px-4 py-3.5 text-left hover:bg-slate-50"
         >
           <AccentBar type={q.task.type} muted />
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-slate-500">
-            <span className="font-medium">Room {q.room.number}</span>
-            <span className="text-sm font-medium">{t.label}</span>
-          </span>
-          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-full bg-green-600">
-            <CheckIcon className="h-3.5 w-3.5 text-white" />
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-bold text-slate-700">Room {q.room.number}</span>
+              <TypeLabel type={q.task.type} />
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Complete
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500">Stop {q.task.routeOrder} · tap to review</p>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 self-center text-slate-400" />
         </button>
       </li>
     );
