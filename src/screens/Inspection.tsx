@@ -59,7 +59,6 @@ export default function Inspection() {
   const verifyStillIssue = useInspection((s) => s.verifyStillIssue);
   const verifyResolved = useInspection((s) => s.verifyResolved);
   const confirmItems = useInspection((s) => s.confirmItems);
-  const unconfirmItems = useInspection((s) => s.unconfirmItems);
   const confirmGoodItem = useInspection((s) => s.confirmGoodItem);
   const currentUser = useSession((s) => s.currentUser);
   const users = useSession((s) => s.users);
@@ -69,8 +68,6 @@ export default function Inspection() {
   // The item's state when the sheet opened, restored on dismiss so an abandoned
   // edit / accidental open changes nothing.
   const snapshotRef = useRef<InspectionItem | null>(null);
-  // Undo affordance for a bulk Good: the message + the ids it confirmed.
-  const [bulkUndo, setBulkUndo] = useState<{ message: string; ids: string[] } | null>(null);
   // Confirm before discarding issue data when marking an issue good.
   const [discardId, setDiscardId] = useState<string | null>(null);
   // All-good sections collapse; this holds the ones the RA manually expanded.
@@ -78,13 +75,6 @@ export default function Inspection() {
   useEffect(() => {
     if (ctx && ctx.task.status === "not_started") void api.setTaskStatus(ctx.task.id, "in_progress");
   }, [ctx]);
-
-  // The undo affordance is brief — clear it after a few seconds.
-  useEffect(() => {
-    if (!bulkUndo) return;
-    const id = setTimeout(() => setBulkUndo(null), 6000);
-    return () => clearTimeout(id);
-  }, [bulkUndo]);
 
   usePageChrome(ctx ? `Room ${ctx.room.number} · Inspect` : "Inspection", {
     back: `/task/${taskId}`,
@@ -116,14 +106,7 @@ export default function Inspection() {
       return !!it && !it.openIssueRef && reviewStateOf(it) === "not_reviewed";
     });
   function onMarkSection(sectionIds: string[]) {
-    const ids = eligibleIds(sectionIds);
-    if (ids.length === 0) return;
-    confirmItems(ids, by);
-    setBulkUndo({ message: "Section marked good", ids });
-  }
-  function undoBulk() {
-    if (bulkUndo) unconfirmItems(bulkUndo.ids);
-    setBulkUndo(null);
+    confirmItems(eligibleIds(sectionIds), by);
   }
 
   function onGood(item: InspectionItem) {
@@ -370,18 +353,6 @@ export default function Inspection() {
       </div>
 
       <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {bulkUndo && (
-          <div role="status" className="mb-2 flex items-center justify-between gap-3 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
-            <span>{bulkUndo.message}</span>
-            <button
-              type="button"
-              onClick={undoBulk}
-              className="min-h-9 shrink-0 px-1 font-bold text-white underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              Undo
-            </button>
-          </div>
-        )}
         <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
           {allReviewed
             ? `All items reviewed · ${flaggedCount} issue${flaggedCount === 1 ? "" : "s"}`
