@@ -22,6 +22,8 @@
   --color-ok: #15803d; /* green-700 */
   --color-issue: #b91c1c; /* red-700 */
   --color-warn: #b45309; /* amber-700 */
+  /* Good = brand blue (matches the gradient family); white text clears AA. */
+  --color-good: #2563eb; /* blue-600 — 4.54:1 on white */
 }
 
 /*

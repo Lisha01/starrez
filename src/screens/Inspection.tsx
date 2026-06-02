@@ -13,7 +13,7 @@ import AnnotatedPhoto from "@/components/AnnotatedPhoto";
 import Sheet from "@/components/Sheet";
 import Modal from "@/components/Modal";
 import { RecurringBadge } from "@/components/badges";
-import { CheckIcon, ChevronDown, ChevronRight, PersonIcon } from "@/components/icons";
+import { CheckIcon, AlertIcon, ChevronDown, ChevronRight, PersonIcon } from "@/components/icons";
 
 /** What each inspection type is for — shown in the context strip. */
 const TYPE_MEANING: Record<TaskType, { label: string; meaning: string }> = {
@@ -32,24 +32,6 @@ function reviewStateOf(item: InspectionItem): ReviewState {
 }
 
 /** A small filled flag glyph (no shared-icon change needed). */
-function FlagIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M5 21V4" />
-      <path d="M5 4h11l-2.4 3.75L16 11.5H5z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 /** Initials for the resolution attribution, e.g. "Alex Rivera" → "AR". */
 function initials(name: string): string {
   return name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").join("").slice(0, 3);
@@ -363,26 +345,28 @@ export default function Inspection() {
                               onClick={() => onGood(item)}
                               aria-pressed={state === "good"}
                               aria-label={`Mark ${t.label} good`}
-                              className={`flex h-11 w-11 items-center justify-center rounded-full border-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ok ${
+                              className={`flex h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-good ${
                                 state === "good"
-                                  ? "border-ok bg-ok text-white"
-                                  : "border-slate-500 text-slate-500 hover:bg-slate-100"
+                                  ? "border-good bg-good text-white"
+                                  : "border-slate-300 text-slate-600 hover:border-good hover:bg-blue-50 hover:text-good"
                               }`}
                             >
-                              <CheckIcon className="h-5 w-5" />
+                              <CheckIcon className="h-4 w-4" />
+                              Good
                             </button>
                             <button
                               type="button"
                               onClick={() => openSheet(t.id, item)}
                               aria-pressed={state === "issue"}
                               aria-label={`Flag ${t.label}`}
-                              className={`flex h-11 w-11 items-center justify-center rounded-full border-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-warn ${
+                              className={`flex h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-issue ${
                                 state === "issue"
-                                  ? "border-warn bg-warn text-white"
-                                  : "border-slate-500 text-slate-500 hover:bg-slate-100"
+                                  ? "border-issue bg-issue text-white"
+                                  : "border-slate-300 text-slate-600 hover:border-issue hover:bg-red-50 hover:text-issue"
                               }`}
                             >
-                              <FlagIcon className="h-5 w-5" />
+                              <AlertIcon className="h-4 w-4" />
+                              Issue
                             </button>
                           </div>
                         </div>
@@ -462,7 +446,7 @@ export default function Inspection() {
           <button
             type="button"
             onClick={confirmDiscard}
-            className="min-h-11 flex-1 rounded-lg bg-ok font-semibold text-white"
+            className="min-h-11 flex-1 rounded-lg bg-good font-semibold text-white"
           >
             Mark good
           </button>
