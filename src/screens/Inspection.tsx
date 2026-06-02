@@ -87,7 +87,6 @@ export default function Inspection() {
   }, [bulkUndo]);
 
   usePageChrome(ctx ? `Room ${ctx.room.number} · Inspect` : "Inspection", {
-    subtitle: "Mark each item good, or flag a problem",
     back: `/task/${taskId}`,
   });
 
@@ -116,12 +115,6 @@ export default function Inspection() {
       const it = byId.get(id);
       return !!it && !it.openIssueRef && reviewStateOf(it) === "not_reviewed";
     });
-  function onMarkAll() {
-    const ids = eligibleIds(items.map((i) => i.itemId));
-    if (ids.length === 0) return;
-    confirmItems(ids, by);
-    setBulkUndo({ message: "All items marked good", ids });
-  }
   function onMarkSection(sectionIds: string[]) {
     const ids = eligibleIds(sectionIds);
     if (ids.length === 0) return;
@@ -204,17 +197,6 @@ export default function Inspection() {
         </button>
       </div>
 
-      {/* Speed valve: affirm every item good at once. */}
-      <div className="border-b border-slate-200 p-3">
-        <button
-          type="button"
-          onClick={onMarkAll}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <CheckIcon className="h-4 w-4 text-slate-500" />
-          Mark all good
-        </button>
-      </div>
 
       <div>
         {ctx.template.sections.map((section) => {
