@@ -100,7 +100,8 @@ export default function Queue() {
   }
 
   return (
-    <div className={continueTask ? "pb-24" : "pb-6"}>
+    <div className="flex min-h-full flex-col">
+      <div className="flex-1">
       <div className="border-b border-slate-200 p-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -170,6 +171,7 @@ export default function Queue() {
           );
         })
       )}
+      </div>
 
       {continueTask && (
         <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
