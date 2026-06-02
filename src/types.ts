@@ -148,6 +148,14 @@ export interface InspectionItem {
   carriedOver?: boolean;
   /** Set when the RA marks the prior open issue resolved at this inspection. */
   resolution?: ItemResolution | null;
+  /**
+   * Set when the RA explicitly marks the item good (the green check, or a bulk
+   * mark-good). With status this gives the row's review state: issue → "issue";
+   * good + confirmedAt (or a resolution) → "good"; otherwise → "not reviewed".
+   * Per-item accountability for the explicit Good action.
+   */
+  confirmedBy?: string;
+  confirmedAt?: string;
 }
 
 export type Outcome =
