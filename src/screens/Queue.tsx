@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSession } from "@/store/useSession";
@@ -25,6 +25,8 @@ export default function Queue() {
   const [search, setSearch] = useState("");
   const [active, setActive] = useState<Set<string>>(new Set());
   const [filterOpen, setFilterOpen] = useState(false);
+  const [buildingMenuOpen, setBuildingMenuOpen] = useState(false);
+  const openBuildingMenu = useCallback(() => setBuildingMenuOpen(true), []);
 
   const buildings = useLiveQuery(
     () => (currentUser ? api.getAssignedBuildings(currentUser) : Promise.resolve([])),
@@ -49,7 +51,8 @@ export default function Queue() {
 
   usePageChrome(buildingName ?? "Queue", {
     subtitle: queue === undefined ? undefined : `${remaining} to do${nearestDue ? ` · due ${formatDateShort(nearestDue)}` : ""}`,
-    back: buildingId ? "/" : undefined,
+    back: null,
+    onTitlePress: buildings && buildings.length > 1 ? openBuildingMenu : null,
   });
 
   const filtered = useMemo(() => {
@@ -180,6 +183,38 @@ export default function Queue() {
           </button>
         </div>
       )}
+
+      {/* building switcher */}
+      <Modal open={buildingMenuOpen} title="Switch building" onClose={() => setBuildingMenuOpen(false)}>
+        <ul className="space-y-2">
+          {(buildings ?? []).map((bp) => {
+            const current = bp.building.id === scopedId;
+            return (
+              <li key={bp.building.id}>
+                <button
+                  type="button"
+                  aria-current={current}
+                  onClick={() => {
+                    setBuildingMenuOpen(false);
+                    navigate(`/b/${bp.building.id}`);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg border p-3 text-left ${
+                    current ? "border-good bg-blue-50" : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-slate-900">{bp.building.name}</span>
+                    <span className="text-xs text-slate-500">
+                      {bp.remaining} to do · {bp.complete} of {bp.total} complete
+                    </span>
+                  </span>
+                  {current && <CheckIcon className="h-5 w-5 shrink-0 text-good" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Modal>
 
       {/* filter sheet */}
       <Modal open={filterOpen} title="Filter tasks" onClose={() => setFilterOpen(false)}>

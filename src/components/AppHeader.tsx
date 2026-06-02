@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { useChrome } from "@/store/useChrome";
 import { useSession } from "@/store/useSession";
-import { ArrowLeft } from "./icons";
+import { ArrowLeft, ChevronDown } from "./icons";
 
 function initials(name: string): string {
   return name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
@@ -21,9 +21,9 @@ export default function AppHeader({
   action?: ReactNode;
 }) {
   const navigate = useNavigate();
-  const { title, subtitle, back } = useChrome();
+  const { title, subtitle, back, onTitlePress } = useChrome();
   const currentUser = useSession((s) => s.currentUser);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -42,9 +42,26 @@ export default function AppHeader({
         </button>
       )}
       <div className={`min-w-0 flex-1 ${back ? "px-1" : "px-2.5"}`}>
-        <h1 ref={headingRef} tabIndex={-1} className="truncate text-xl font-semibold text-slate-900 outline-none">
-          {title}
-        </h1>
+        {onTitlePress ? (
+          <>
+            <h1 className="sr-only">{title}</h1>
+            <button
+              ref={headingRef as RefObject<HTMLButtonElement>}
+              type="button"
+              tabIndex={-1}
+              onClick={onTitlePress}
+              aria-haspopup="menu"
+              className="flex max-w-full items-center gap-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-good"
+            >
+              <span className="truncate text-xl font-semibold text-slate-900">{title}</span>
+              <ChevronDown className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <h1 ref={headingRef as RefObject<HTMLHeadingElement>} tabIndex={-1} className="truncate text-xl font-semibold text-slate-900 outline-none">
+            {title}
+          </h1>
+        )}
         {subtitle && <p className="text-xs leading-tight text-slate-500">{subtitle}</p>}
       </div>
       {action}

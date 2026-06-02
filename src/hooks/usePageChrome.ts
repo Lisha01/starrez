@@ -8,13 +8,14 @@ import { useChrome } from "@/store/useChrome";
  */
 export function usePageChrome(
   title: string,
-  opts?: { subtitle?: string; back?: string | null },
+  opts?: { subtitle?: string; back?: string | null; onTitlePress?: (() => void) | null },
 ): void {
   const setChrome = useChrome((s) => s.setChrome);
   const subtitle = opts?.subtitle;
   const back = opts?.back ?? null;
+  const onTitlePress = opts?.onTitlePress ?? null;
 
   useEffect(() => {
-    setChrome({ title, subtitle, back });
-  }, [title, subtitle, back, setChrome]);
+    setChrome({ title, subtitle, back, onTitlePress });
+  }, [title, subtitle, back, onTitlePress, setChrome]);
 }
