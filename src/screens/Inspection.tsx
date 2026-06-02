@@ -139,6 +139,8 @@ export default function Inspection() {
   const totalCount = items.length;
   const flaggedCount = items.filter((i) => i.status === "issue").length;
   const reviewedCount = items.filter((i) => reviewStateOf(i) !== "not_reviewed").length;
+  // Every section reviewed = every item is good or an issue (none left untouched).
+  const allReviewed = reviewedCount === totalCount;
 
   // Items a bulk Good affirms: untouched plain-good items (not issues, not
   // open-issue verify items, not already confirmed).
@@ -422,12 +424,20 @@ export default function Inspection() {
           </div>
         )}
         <p className="mb-2 text-center text-sm font-medium text-slate-600" aria-live="polite">
-          {reviewedCount} of {totalCount} reviewed · {flaggedCount} issue{flaggedCount === 1 ? "" : "s"}
+          {allReviewed
+            ? `All items reviewed · ${flaggedCount} issue${flaggedCount === 1 ? "" : "s"}`
+            : `${reviewedCount} of ${totalCount} reviewed — review every item to confirm`}
         </p>
         <button
           type="button"
+          disabled={!allReviewed}
+          aria-disabled={!allReviewed}
           onClick={() => navigate(`/task/${taskId}/review`)}
-          className="min-h-12 w-full rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark"
+          className={`min-h-12 w-full rounded-xl text-base font-semibold ${
+            allReviewed
+              ? "bg-brand-gradient text-white hover:bg-brand-gradient-dark"
+              : "cursor-not-allowed border border-slate-300 bg-white text-slate-400"
+          }`}
         >
           Review &amp; confirm
         </button>
