@@ -342,7 +342,7 @@ export default function Inspection() {
                           <div
                             role="group"
                             aria-label={`Status for ${t.label}`}
-                            className="inline-flex shrink-0 items-center divide-x divide-slate-200 rounded-full border border-slate-200"
+                            className="inline-flex shrink-0 items-stretch rounded-full border border-slate-200"
                           >
                             <button
                               type="button"
@@ -358,6 +358,8 @@ export default function Inspection() {
                               <CheckIcon className="h-4 w-4" />
                               Good
                             </button>
+                            {/* Separator — inset 2px top & bottom, same colour as the border. */}
+                            <span aria-hidden="true" className="my-0.5 w-px self-stretch bg-slate-200" />
                             <button
                               type="button"
                               onClick={() => openSheet(t.id, item)}
