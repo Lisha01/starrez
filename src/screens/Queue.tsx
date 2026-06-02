@@ -94,19 +94,8 @@ export default function Queue() {
   }
 
   return (
-    <div className="pb-6">
-      <div className="space-y-3 border-b border-slate-200 p-3">
-        {continueTask && (
-          <button
-            type="button"
-            onClick={() => navigate(`/task/${continueTask.task.id}`)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient py-3 text-base font-semibold text-white hover:bg-brand-gradient-dark"
-          >
-            <PlayIcon className="h-5 w-5" />
-            Continue · Room {continueTask.room.number}
-          </button>
-        )}
-
+    <div className={continueTask ? "pb-24" : "pb-6"}>
+      <div className="border-b border-slate-200 p-3">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -174,6 +163,19 @@ export default function Queue() {
             </section>
           );
         })
+      )}
+
+      {continueTask && (
+        <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={() => navigate(`/task/${continueTask.task.id}`)}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-gradient text-base font-semibold text-white hover:bg-brand-gradient-dark"
+          >
+            <PlayIcon className="h-5 w-5" />
+            Continue · Room {continueTask.room.number}
+          </button>
+        </div>
       )}
 
       {/* filter sheet */}
