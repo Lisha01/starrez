@@ -278,32 +278,6 @@ export async function saveBaselineFromInspection(inspection: Inspection): Promis
   });
 }
 
-export interface ComparisonData {
-  inspection: Inspection;
-  task: Task;
-  room: Room;
-  building: Building;
-  template: Template;
-  baseline: Baseline | null;
-  /** Audit attribution — who performed the inspection. */
-  inspectorName: string;
-}
-
-export async function getComparisonData(taskId: string): Promise<ComparisonData | null> {
-  const inspection = await db.inspections.where({ taskId }).first();
-  if (!inspection) return null;
-  const task = await db.tasks.get(taskId);
-  const room = await db.rooms.get(inspection.roomId);
-  if (!task || !room) return null;
-  const floor = await db.floors.get(room.floorId);
-  const building = floor ? await db.buildings.get(floor.buildingId) : undefined;
-  if (!building) return null;
-  const template = await db.templates.where({ type: inspection.type, roomType: room.roomType }).first();
-  if (!template) return null;
-  const baseline = (await db.baselines.get(room.id)) ?? null;
-  const inspector = await db.users.get(inspection.raId);
-  return { inspection, task, room, building, template, baseline, inspectorName: inspector?.name ?? "Unknown RA" };
-}
 
 export async function getVisibleInspections(user: User): Promise<Inspection[]> {
   const [floors, inspections] = await Promise.all([db.floors.toArray(), db.inspections.toArray()]);

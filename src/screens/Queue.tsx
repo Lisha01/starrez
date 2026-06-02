@@ -83,14 +83,8 @@ export default function Queue() {
     });
   }
 
-  // Open a task — a completed move-out shows its comparison report; everything
-  // else opens the task context.
-  const openTask = (q: QueueTask) =>
-    navigate(
-      q.task.status === "complete" && q.task.type === "move_out"
-        ? `/task/${q.task.id}/comparison`
-        : `/task/${q.task.id}`,
-    );
+  // Open a task — completed or not — at its task context.
+  const openTask = (q: QueueTask) => navigate(`/task/${q.task.id}`);
 
   if (queue === undefined) return <Loading />;
 

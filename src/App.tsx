@@ -10,7 +10,6 @@ import TaskContext from "@/screens/TaskContext";
 import Inspection from "@/screens/Inspection";
 import ResidentMode from "@/screens/ResidentMode";
 import Review from "@/screens/Review";
-import Comparison from "@/screens/Comparison";
 import EndOfShift from "@/screens/EndOfShift";
 import * as api from "@/services/api";
 
@@ -49,7 +48,6 @@ export default function App() {
         <Route path="/task/:taskId" element={<TaskContext />} />
         <Route path="/task/:taskId/inspect" element={<Inspection />} />
         <Route path="/task/:taskId/review" element={<Review />} />
-        <Route path="/task/:taskId/comparison" element={<Comparison />} />
         <Route path="/end-of-shift" element={<EndOfShift />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

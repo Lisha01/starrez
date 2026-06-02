@@ -101,16 +101,11 @@ export default function Review() {
     if (ctx.task.type === "move_in") await api.saveBaselineFromInspection(saved);
     if (online) await api.syncPending(true);
 
-    const isMoveOut = ctx.task.type === "move_out";
     const routeOrder = ctx.task.routeOrder;
     const buildingId = ctx.building.id;
     clear();
-    if (isMoveOut) {
-      navigate(`/task/${taskId}/comparison`, { replace: true });
-    } else {
-      const next = await api.getNextTask(currentUser, routeOrder, buildingId);
-      navigate(next ? `/task/${next.task.id}` : "/end-of-shift", { replace: true });
-    }
+    const next = await api.getNextTask(currentUser, routeOrder, buildingId);
+    navigate(next ? `/task/${next.task.id}` : "/end-of-shift", { replace: true });
   }
 
   return (
